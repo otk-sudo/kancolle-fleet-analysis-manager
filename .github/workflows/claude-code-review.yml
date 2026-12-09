@@ -1,0 +1,48 @@
+# Claude による自動コードレビュー。
+# PRを出したとき（と、下書きから「レビュー準備完了」にしたとき・再オープンしたとき）に、
+# Claude がPRの差分を読み、問題がある行にインラインコメントを付ける。問題がなければまとめのコメントを1件付ける。
+# PRを承認したりブロックしたりはしない（マージしてよいかは開発者が決める）。
+#
+# 認証は Claude のサブスクリプション（Pro/Max）の OAuth トークンを使う。
+# API キーではないので従量課金にならず、サブスクリプションの使用枠の中で動く。
+# トークンはリポジトリの Secrets に CLAUDE_CODE_OAUTH_TOKEN という名前で登録しておく（docs/development.md の「7. Git・PR」）。
+#
+# 参考: https://code.claude.com/docs/ja/github-actions
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened]
+
+# 同じPRで前のレビューが動いている途中に新しく始まったら、古いほうを止める（使用枠の節約）
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Claude によるレビュー
+    # 下書き（Draft）のPRはレビューしない
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    # 長く動きすぎたときに止める上限（分）
+    timeout-minutes: 30
+    permissions:
+      contents: read # コードを読む
+      pull-requests: read # PRの情報を読む（コメントの書き込みは Claude GitHub App の権限で行う）
+      issues: read
+      id-token: write # Claude GitHub App として認証するために必要
+    steps:
+      - uses: actions/checkout@v4 # リポジトリのコードを取り出す
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 公式のレビュー用プラグイン（code-review）を入れて、そのスキルを実行する
+          plugin_marketplaces: "https://github.com/anthropics/claude-plugins-official.git"
+          plugins: "code-review@claude-plugins-official"
+          # --comment を付けると、結果をPRにコメントとして書き込む（付けないとワークフローのログに出るだけ）
+          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+          # インラインコメントを書き込む道具を使えるようにする（この行がないとコメントが付かない）
+          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
