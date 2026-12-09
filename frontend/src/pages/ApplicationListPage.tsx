@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, type DragEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { fetchAllApplications } from '../api/applications'
 import { api } from '../api/client'
 import { errorMessage, isConflict, type Application, type FlagType, type SkipReason } from '../api/types'
 import { useConfirm } from '../components/useConfirm'
 import FlagBadges from '../components/FlagBadges'
+import MoveButtons from '../components/MoveButtons'
 import Notice from '../components/Notice'
 import {
   BULK_LIMIT,
@@ -61,11 +62,19 @@ const BULK_OPTIONS: { value: string; status: string; reason?: SkipReason; label:
 /** 失敗したときに画面の上に出す内容 */
 type Failure = { title: string; message: string; conflict: boolean }
 
+/** 並べ替えで動かす向き */
+type Direction = 'up' | 'down'
+
+/** 「上へ」「下へ」ボタンの id（並べ替えた後に、同じボタンを探してフォーカスを戻すため） */
+function moveButtonId(applicationId: string, direction: Direction): string {
+  return `move-${direction}-${applicationId}`
+}
+
 /**
  * 応募一覧（仕様 7.1）。「次に分析する順」に、ステータスごとのまとまり（分析中・分析予定・未着手）で区切って並べる。
  * 通し番号は付けない（「次の人へ」は印のある未着手の人を飛ばすので、番号と実際の順番がずれるため）。
  * 代わりに、次に分析する人に「次に分析」と付ける。
- * 行の左のつまみをドラッグすると、同じステータスの中で並べ替えられる。
+ * 行の左の「上へ」「下へ」のボタンか、つまみのドラッグ（つまみを選んで ↑ ↓ キーでも）で、同じステータスの中で並べ替えられる。
  */
 function ApplicationListPage() {
   // useState: 画面が覚えておく値（状態）。値を変えると、その値を使っている部分が描き直される
@@ -90,6 +99,12 @@ function ApplicationListPage() {
   // ドラッグ中の応募と、落とす場所（どの行の上か下か）
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{ id: string; before: boolean } | null>(null)
+  // 並べ替えの通信中か。続けて押されたときに、古い並びをもとに2回目を送らないようにする（二重送信の防止）。
+  // useRef: 値を覚えておくが、変えても画面を描き直さない入れ物
+  const moving = useRef(false)
+  // 「上へ」「下へ」で並べ替えた後に、フォーカスを戻すボタン。
+  // 行が動くと、押したボタンが画面の部品ごと付け直されてフォーカスが外れることがあるため、読み込み直した後に戻す
+  const focusAfterMove = useRef<{ id: string; direction: Direction } | null>(null)
   const [dialog, confirm] = useConfirm()
 
   const filtered = Boolean(purpose || rankingEffort || flag || keyword)
@@ -145,6 +160,21 @@ function ApplicationListPage() {
     }
   }, [load, applyResult])
 
+  // 「上へ」「下へ」で並べ替えた後、一覧を読み込み直して描き直したら、押したボタンにフォーカスを戻す。
+  // 端に着いて押したボタンが押せなくなったときは、反対向きのボタンに戻す（キーボードで続けて操作できるように）
+  useEffect(() => {
+    const pending = focusAfterMove.current
+    if (!pending) return
+    focusAfterMove.current = null
+    const pressed = document.getElementById(moveButtonId(pending.id, pending.direction))
+    const opposite = document.getElementById(moveButtonId(pending.id, pending.direction === 'up' ? 'down' : 'up'))
+    if (pressed instanceof HTMLButtonElement && !pressed.disabled) {
+      pressed.focus()
+    } else if (opposite instanceof HTMLButtonElement) {
+      opposite.focus()
+    }
+  }, [items])
+
   async function reload() {
     setMessage('')
     applyResult(await load())
@@ -165,18 +195,31 @@ function ApplicationListPage() {
   /**
    * target を、同じステータスの中で after の後ろへ動かす（after が null なら先頭へ）。
    * APIは「どの応募の後ろに入れるか」で指定する。
+   * focusButton を渡すと、読み込み直した後にその「上へ」「下へ」ボタンへフォーカスを戻す。
    */
-  async function moveAfter(target: Application, after: string | null) {
-    const { error } = await api.PUT('/applications/{applicationId}/position', {
-      params: { path: { applicationId: target.id } },
-      body: { after },
-    })
-    if (error) {
-      fail(`${target.admiralName} 提督の順番を変えられませんでした`, error)
-      return
+  async function moveAfter(target: Application, after: string | null, focusButton?: Direction) {
+    if (moving.current) return
+    moving.current = true
+    try {
+      const { error } = await api.PUT('/applications/{applicationId}/position', {
+        params: { path: { applicationId: target.id } },
+        body: { after },
+      })
+      if (error) {
+        // ほかの人が先に変更していた（409）ときも、ほかの操作と同じ出し方にする（「最新の状態を読み込む」ボタンが出る）
+        fail(`${target.admiralName} 提督の順番を変えられませんでした`, error)
+        return
+      }
+      setMessage('')
+      if (focusButton) focusAfterMove.current = { id: target.id, direction: focusButton }
+      const result = await load()
+      // 読み込みに失敗したときは表が描き直されないので、フォーカスを戻す予約を取り消す。
+      // 残したままだと、あとで別の理由で一覧が変わったときに、急にボタンへフォーカスが飛んでしまう
+      if (result.list.error) focusAfterMove.current = null
+      applyResult(result)
+    } finally {
+      moving.current = false
     }
-    setMessage('')
-    applyResult(await load())
   }
 
   /** 同じステータスの中の並び（target を除く） */
@@ -184,20 +227,30 @@ function ApplicationListPage() {
     return items.filter((item) => item.status === target.status && item.id !== target.id)
   }
 
+  /**
+   * target を同じステータスの中で1つ上か下へ動かす。↑ ↓ キーと「上へ」「下へ」のボタンで共通に使う。
+   * 一番上の人を上へ、一番下の人を下へは動かさない。
+   */
+  function moveOneStep(target: Application, direction: Direction, focusButton?: Direction) {
+    const group = items.filter((item) => item.status === target.status)
+    const index = group.findIndex((item) => item.id === target.id)
+    if (index === -1) return
+    if (direction === 'up') {
+      if (index === 0) return
+      // 1つ上に行く = 2つ上の人の後ろに入る（2つ上がいなければ先頭）
+      void moveAfter(target, index >= 2 ? group[index - 2].id : null, focusButton)
+    } else {
+      if (index === group.length - 1) return
+      // 1つ下に行く = すぐ下の人の後ろに入る
+      void moveAfter(target, group[index + 1].id, focusButton)
+    }
+  }
+
   /** キーボードで並べ替える: つまみにキーボードを当てて ↑ / ↓ キー */
   function onHandleKey(event: KeyboardEvent, target: Application) {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
     event.preventDefault()
-    const group = items.filter((item) => item.status === target.status)
-    const index = group.findIndex((item) => item.id === target.id)
-    if (event.key === 'ArrowUp') {
-      if (index === 0) return
-      // 1つ上に行く = 2つ上の人の後ろに入る（2つ上がいなければ先頭）
-      void moveAfter(target, index >= 2 ? group[index - 2].id : null)
-    } else {
-      if (index === group.length - 1) return
-      void moveAfter(target, group[index + 1].id)
-    }
+    moveOneStep(target, event.key === 'ArrowUp' ? 'up' : 'down')
   }
 
   // ───── ドラッグで並べ替える（ブラウザに備わっている HTML のドラッグ＆ドロップを使う） ─────
@@ -316,8 +369,8 @@ function ApplicationListPage() {
       <div>
         <h1 className="page-title">応募一覧</h1>
         <p className="page-lead">
-          次に分析する順に並んでいます。順番を変えるときは、行の左のつまみをドラッグしてください（つまみを選んで ↑ ↓
-          キーでも動かせます）。同じステータスの中で入れ替わります。
+          次に分析する順に並んでいます。順番を変えるときは、行の左の ▲ ▼ のボタンを押すか、つまみをドラッグしてください（つまみを選んで
+          ↑ ↓ キーでも動かせます）。同じステータスの中で入れ替わります。
         </p>
       </div>
 
@@ -483,7 +536,7 @@ function ApplicationListPage() {
                   <span className="group-note">{groupNote(group.status, lotteryEnabled)}</span>
                 </th>
               </tr>
-              {group.rows.map((item) => {
+              {group.rows.map((item, index) => {
                 const draggable = canReorder && MOVABLE.includes(item.status)
                 const classes = ['item']
                 if (selected.has(item.id)) classes.push('selected')
@@ -509,17 +562,29 @@ function ApplicationListPage() {
                     </td>
                     <td>
                       {draggable && (
-                        <button
-                          type="button"
-                          className="drag-handle"
-                          draggable
-                          aria-label={`${item.admiralName} 提督の順番を動かす（↑ ↓ キー）`}
-                          onDragStart={(e) => onDragStart(e, item)}
-                          onDragEnd={endDrag}
-                          onKeyDown={(e) => onHandleKey(e, item)}
-                        >
-                          <GripIcon />
-                        </button>
+                        <div className="reorder-cell">
+                          <button
+                            type="button"
+                            className="drag-handle"
+                            draggable
+                            aria-label={`${item.admiralName} 提督の順番を動かす（↑ ↓ キー）`}
+                            onDragStart={(e) => onDragStart(e, item)}
+                            onDragEnd={endDrag}
+                            onKeyDown={(e) => onHandleKey(e, item)}
+                          >
+                            <GripIcon />
+                          </button>
+                          {/* 並べ替えできるときは、表示している行 = そのステータスの全員なので、行の番号で端かどうかがわかる */}
+                          <MoveButtons
+                            admiralName={item.admiralName}
+                            upId={moveButtonId(item.id, 'up')}
+                            downId={moveButtonId(item.id, 'down')}
+                            canMoveUp={index > 0}
+                            canMoveDown={index < group.rows.length - 1}
+                            onMoveUp={() => moveOneStep(item, 'up', 'up')}
+                            onMoveDown={() => moveOneStep(item, 'down', 'down')}
+                          />
+                        </div>
                       )}
                     </td>
                     <td className="nowrap">

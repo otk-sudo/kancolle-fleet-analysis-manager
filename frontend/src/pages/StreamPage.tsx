@@ -94,7 +94,9 @@ function StreamPage() {
   }
 
   return (
-    <div className="stream">
+    // main: 「この画面の主な内容はここ」という区画（ランドマーク）。読み上げソフトで直接ここへ飛べる。
+    // 配信用画面は管理画面の共通の枠（Layout の main）を使わないので、ここで付け、内容をすべてこの中に入れる
+    <main className="stream">
       {drawing ? (
         <p className="stream-drawing">抽選中…</p>
       ) : current === undefined ? (
@@ -128,7 +130,7 @@ function StreamPage() {
           </a>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 
