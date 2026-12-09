@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>画面の品質の基準</title>
+    <!-- 書体は Google Fonts から読み込む（アプリの画面と同じ2つ） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Shippori+Mincho+B1:wght@700&display=swap"
+    />
+    <link rel="stylesheet" href="../assets/docs.css" />
+  </head>
+  <body>
+    <main>
+      <h1>画面の品質の基準（公開ガイドラインの調査）</h1>
+      <p class="doc-meta">
+        調査日: 2026-12-09。画面デザインを改善する前に、国や公的機関が公開しているガイドラインを調べ、このアプリで守る基準を決めるための資料。<br />
+        色・文字などのデザインの決まりは <a href="design-plan.html">design-plan.html</a>、実装のお願いは
+        <a href="handoff.html">handoff.html</a> にある。
+      </p>
+
+      <div class="note">
+        <p><strong>結論:</strong> デジタル庁デザインシステム（DADS）の「必ず守る要件」と、WCAG 2.2 のレベルAAを基準にする。</p>
+        <p>
+          日本の規格（JIS X 8341-3）はまだ2016年版（WCAG 2.0 相当）で、WCAG 2.2 に合わせる改正の途中。先に WCAG 2.2
+          に合わせておけば、新しい JIS にもそのまま対応できる。
+        </p>
+      </div>
+
+      <nav class="toc" aria-label="目次">
+        <ol>
+          <li><a href="#sources">調べた資料</a></li>
+          <li><a href="#rules">このアプリで守る基準</a></li>
+          <li><a href="#gaps">今の画面との差</a></li>
+          <li><a href="#checks">品質の確かめ方</a></li>
+          <li><a href="#next">次の進め方</a></li>
+          <li><a href="#unread">読めなかった資料</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="sources">1. 調べた資料</h2>
+      <p>「一次資料」は公式のページやファイルを直接読んだもの、「二次資料」は解説記事などから知ったもの。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>資料</th><th>出しているところ・版</th><th>このアプリでの使い方</th><th>確かめ方</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <a href="https://design.digital.go.jp/dads/">デジタル庁デザインシステム（DADS）</a>
+              </td>
+              <td>
+                デジタル庁。β版 v2.18.4（2026-12-09 更新）。版を固定せず更新を続ける「リビングスタンダード」
+              </td>
+              <td>
+                <strong>いちばんの手本。</strong>色・文字・余白などの基本デザインと、ボタン・表・ダイアログなどの部品ごとの決まりがある。民間でも使える（Figma
+                のデータは CC BY 4.0。サイトの内容を使うときは出典を書く）
+              </td>
+              <td>一次資料（公式サイトと、公式が配っている Markdown 一式 2026-12-09 版）</td>
+            </tr>
+            <tr>
+              <td>
+                <a href="https://design.digital.go.jp/dads/guidance/local-design-system/">DADS: ローカルデザインシステム</a>
+              </td>
+              <td>デジタル庁。2026-10-14 更新</td>
+              <td>
+                DADS を自分のサービスに合わせて作り替えるときの考え方。<strong>色や角の丸みは変えてよいが、アクセシビリティの要件は下げてはいけない</strong>、とある。このアプリの紺・金の配色はこの考え方で残せる
+              </td>
+              <td>一次資料</td>
+            </tr>
+            <tr>
+              <td>
+                <a href="https://digital-agency-news.digital.go.jp/articles/2025-10-14">よくあるアクセシビリティの課題とその解決策</a>
+              </td>
+              <td>デジタル庁ニュース。2025-10-14</td>
+              <td>エラーの置き場所、ホバーで開くメニュー、強制カラーモード（OSのハイコントラスト表示）など、実例つきの注意点</td>
+              <td>一次資料</td>
+            </tr>
+            <tr>
+              <td>
+                <a href="https://www.digital.go.jp/policies/servicedesign/government-system-ui">政府情報システムのUI改善</a>
+              </td>
+              <td>デジタル庁</td>
+              <td>
+                入力の制限（文字数など）を入力する前に見せる、記入例は入力欄の中（プレースホルダー）ではなく外に書く、などの改善例。ユーザビリティのガイドラインやチェックリストは「これから充実させる」とあり、まだ公開されていない
+              </td>
+              <td>一次資料</td>
+            </tr>
+            <tr>
+              <td>
+                <a href="https://www.digital.go.jp/resources/introduction-to-web-accessibility-guidebook">ウェブアクセシビリティ導入ガイドブック</a>
+              </td>
+              <td>デジタル庁。初めての人向け</td>
+              <td>アクセシビリティの考え方と進め方の入門。JIS だけでなく WCAG 2.1・2.2 への対応も考えるようにすすめている</td>
+              <td>二次資料（PDF が大きく、本文は読めなかった）</td>
+            </tr>
+            <tr>
+              <td>
+                <a href="https://waic.jp/news/20260608/">WCAG 2.2（日本語訳）</a>
+              </td>
+              <td>W3C の国際的なガイドライン。日本語訳は WAIC が 2026-06-08 に更新</td>
+              <td>アクセシビリティの基準そのもの。DADS もこれにもとづいている</td>
+              <td>お知らせのページのみ確認。中身は W3C の原文で確かめる</td>
+            </tr>
+            <tr>
+              <td>JIS X 8341-3（日本の規格）</td>
+              <td>現行は 2016年版（WCAG 2.0 と同じ内容）</td>
+              <td>
+                国際規格が 2025-09 に WCAG 2.2 と同じ内容に改正されたので、JIS も合わせて改正する準備が進んでいる（<a
+                  href="https://waic.jp/news/ciaj-column-13/"
+                  >WAIC</a
+                >）。いつ公示されるかは資料によって違い、決まっていない
+              </td>
+              <td>二次資料</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>わかったこと:</strong> 「ユーザビリティのチェックリスト」という名前の公式資料は、デジタル庁からはまだ出ていない。品質の基準として使えるのは、DADS
+        の決まりと WCAG 2.2 になる。
+      </p>
+
+      <h2 id="rules">2. このアプリで守る基準</h2>
+      <p>目標は <strong>WCAG 2.2 のレベルAA</strong>。そのうえで、DADS がさらに厳しく決めているところは DADS に合わせる。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>項目</th><th>基準</th><th>出典</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>文字の色</td>
+              <td>
+                背景とのコントラスト比 <strong>4.5:1 以上</strong>。大きな文字も同じ（WCAG では大きな文字は 3:1 でよいが、DADS
+                は大きさに関係なく 4.5:1 にしている）
+              </td>
+              <td>DADS カラー、WCAG 1.4.3</td>
+            </tr>
+            <tr>
+              <td>文字以外の色</td>
+              <td>
+                入力欄の枠、意味のあるアイコンや印など、<strong>見えないと使えないもの</strong>は隣の色とのコントラスト比
+                <strong>3:1 以上</strong>。飾りの線は対象外
+              </td>
+              <td>DADS カラー、WCAG 1.4.11</td>
+            </tr>
+            <tr>
+              <td>文字の大きさ</td>
+              <td>本文と操作する部品の文字は <strong>16 CSS px 以上</strong>を基準にする。読み物の行の高さは文字の大きさの 1.5 倍以上</td>
+              <td>DADS ローカルデザインシステム、タイポグラフィ</td>
+            </tr>
+            <tr>
+              <td>押せるものの大きさ</td>
+              <td>
+                ボタンは <strong>44×44 CSS px 以上</strong>（隣と重ならないこと）。ボタン以外のリンクも、どうしても無理な場合でも
+                <strong>24×24 CSS px 以上</strong>
+              </td>
+              <td>DADS ボタン、WCAG 2.5.8</td>
+            </tr>
+            <tr>
+              <td>フォーカス（キーボードで選んでいる場所）</td>
+              <td>
+                いつでも見えるようにし、消したり目立たなくしたりしない。ほかの要素の下に隠れないようにする。枠は DADS の決まりどおり、<strong>外側が黒・内側が黄色（Yellow-300
+                #FFD43D）の二重線</strong>にする（DADS は「いかなる場合も変更してはいけない」と決めている）
+              </td>
+              <td>DADS ローカルデザインシステム、WCAG 2.4.7・2.4.11</td>
+            </tr>
+            <tr>
+              <td>キーボード</td>
+              <td>すべての操作をキーボードだけでできる</td>
+              <td>WCAG 2.1.1</td>
+            </tr>
+            <tr>
+              <td>ドラッグ</td>
+              <td>
+                ドラッグでできることは、<strong>ドラッグしなくても、クリックやタップだけでできる</strong>ようにする（例: 「上へ」「下へ」のボタン）。キーボードで動かせるだけでは足りない
+              </td>
+              <td>WCAG 2.5.7（2.2 で追加）</td>
+            </tr>
+            <tr>
+              <td>色だけで伝えない</td>
+              <td>重複・条件外・再応募や「前回から変わった」などは、色のほかに文字や形でも伝える</td>
+              <td>WCAG 1.4.1</td>
+            </tr>
+            <tr>
+              <td>強制カラーモード</td>
+              <td>
+                Windows のコントラストテーマでは背景色や影が消える。背景色だけで表している印（バッジ）や選んだ状態にも、枠線など消えない目印を付ける
+              </td>
+              <td>DADS、デジタル庁ニュースの記事</td>
+            </tr>
+            <tr>
+              <td>フォームとエラー</td>
+              <td>
+                入力欄には見えるラベルを付ける。記入例や入力の制限は入力欄の外に、入力する前に見せる。エラーは原因と直し方を、その入力欄のすぐ下に出す
+              </td>
+              <td>WCAG 3.3.1〜3.3.3、デジタル庁のUI改善例、記事</td>
+            </tr>
+            <tr>
+              <td>ダイアログ</td>
+              <td>
+                利用者がボタンを押したときだけ開く。保存できた、などの知らせには使わない。削除などの取り消せない操作は、確認ダイアログに頼るだけでなく、そもそも間違えにくい画面にする
+              </td>
+              <td>DADS モーダルダイアログ</td>
+            </tr>
+            <tr>
+              <td>表</td>
+              <td>
+                見出しのセルは太字にし、データのセルとはっきり区切る。文字は上にそろえ、数や日付は右にそろえてもよい。表を配置（レイアウト）のために使わない
+              </td>
+              <td>DADS テーブル</td>
+            </tr>
+            <tr>
+              <td>絞り込み</td>
+              <td>
+                条件で項目を減らす操作には「タブ」を使わず、フォームの部品（ボタン・セレクトボックスなど）を使う。タブは同じ主題の別の内容に切り替えるためのもの
+              </td>
+              <td>DADS タブ</td>
+            </tr>
+            <tr>
+              <td>動き</td>
+              <td>OS で「動きを減らす」を選んでいる人には動かさない</td>
+              <td>WCAG 2.3.3（AAA の基準だが、すでに design-plan.html の5章で決めているので守る）</td>
+            </tr>
+            <tr>
+              <td>拡大</td>
+              <td>
+                ブラウザで <strong>200% に拡大</strong>しても、文字が切れたり重なったりせず使える（1.4.4）。<strong>幅 320px</strong>（幅
+                1280px の画面で 400% に拡大したのと同じ）でも、横スクロールせずに読める（1.4.10。表のように横に並べないと意味が通じないものは例外）
+              </td>
+              <td>WCAG 1.4.4・1.4.10</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="gaps">3. 今の画面との差</h2>
+      <p>
+        2026-12-09 に、5つの画面（応募一覧・応募詳細・抽選・設定・配信用画面）を点検した結果。サンプルデータ入りで起動したアプリを、Playwright（ブラウザを自動で動かす道具）で
+        Edge を動かして調べた。点検では表示を見るだけで、データを変える操作はしていない。
+      </p>
+      <h3>点検の結果のまとめ</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>やったこと</th><th>結果</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>axe-core（WCAG 2.2 AA までとベストプラクティス）</td>
+              <td>
+                応募一覧・詳細・抽選・設定は問題なし。<strong>配信用画面だけ2件:</strong> 画面の主な内容を表す区画（<code>main</code>
+                のランドマーク）がない、内容が区画の外にある（どちらも読み上げソフトで目的の場所に飛びにくくなる）
+              </td>
+            </tr>
+            <tr>
+              <td>文字の大きさ</td>
+              <td>
+                <strong>全画面で 16px 未満の文字が多い。</strong>ふつうの文字が 15px。件数や補足が 14px、入力欄の名前・表の見出し・補足が
+                13px、印（重複・再応募・匿名希望・次に分析）と一部の補足が 12px
+              </td>
+            </tr>
+            <tr>
+              <td>キーボード（Tab キーで45回移動）</td>
+              <td>
+                全画面で、フォーカスの順番は見た目の順番どおり。フォーカスの枠（青の3pxの線）は、地や白の上では見えた。日付の入力欄も見えることを写真で確かめた。ただし、選んだ応募をまとめて変える<strong>紺のバーの中では、青の枠と紺の差が
+                1.86:1 で足りない</strong>（3:1 が必要）。また、枠の色が DADS の決まり（黒と黄色の二重線）と違う。DADS の二重線にすれば、どの背景の上でも見える
+              </td>
+            </tr>
+            <tr>
+              <td>押せるものの大きさ</td>
+              <td>
+                ボタンはすべて高さ44px以上。表の中の提督名のリンク（高さ15px）と抽選画面の「設定を変える」（高さ14px）は、<strong>足りない</strong>。WCAG 2.5.8
+                では周りの余白の例外で通るが、2章で決めたとおり DADS に合わせて「リンクも 24×24 以上」を守るため、24px 以上にする。チェックボックス（20px）は、周りに
+                24px の円を描いても隣と重ならないので、WCAG 2.5.8 の例外で満たしている
+              </td>
+            </tr>
+            <tr>
+              <td>強制カラーモード</td>
+              <td>
+                自動の道具では、Windows が色を塗り替える動きを再現できなかった（画面写真が変わらなかった）。代わりに CSS を読んで、背景色だけで情報を伝えている場所を探した（下の表）
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>計算で確かめたもの</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>場所</th><th>今の値</th><th>基準</th><th>判定</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>紺の文字（地 #FAF7F0 の上）</td><td>13.96:1</td><td>4.5:1</td><td>足りている</td></tr>
+            <tr><td>補足の灰色の文字 #4A5262（地 #FAF7F0 の上）</td><td>7.34:1</td><td>4.5:1</td><td>足りている</td></tr>
+            <tr><td>濃い金の文字 #8A6A1E（白の上）</td><td>5.05:1</td><td>4.5:1</td><td>足りている</td></tr>
+            <tr><td>赤茶 #A1251B・青 #1F4E9A（白の上）</td><td>7.51:1・8.03:1</td><td>4.5:1</td><td>足りている</td></tr>
+            <tr>
+              <td>入力欄の枠 #B9C0CC（白の上）</td>
+              <td>1.83:1</td>
+              <td>3:1</td>
+              <td><strong>足りない。</strong>入力欄の場所が見えにくい</td>
+            </tr>
+            <tr>
+              <td>「前回から変わった」の金の点 #C9A24B（白の上）</td>
+              <td>2.40:1</td>
+              <td>3:1</td>
+              <td>
+                <strong>足りない。</strong>ただし読み上げ用の説明と、文字の説明（「金の点の項目は…」）は付いている。点そのものを見えやすくするか、文字の印に変える
+              </td>
+            </tr>
+            <tr>
+              <td>カードや表の枠 #DCE1EA（白の上）</td>
+              <td>1.31:1</td>
+              <td>3:1（見えないと使えない場合）</td>
+              <td>区切りの飾りなら対象外。表の見出しとデータの区切りなど、意味のある線は濃くする</td>
+            </tr>
+            <tr><td>金の線 #C9A24B（ヘッダーの下線。低いほうの地 #FAF7F0 の上）</td><td>2.24:1</td><td>対象外（飾り）</td><td>そのままでよい</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>CSS とコードを読んでわかったもの</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>場所</th><th>問題</th><th>基準</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>「前回から変わった」の点</td>
+              <td>背景色で描いた丸なので、強制カラーモードでは点そのものが消える（文字の説明は残る）</td>
+              <td>DADS（強制カラーモード）</td>
+            </tr>
+            <tr>
+              <td>絞り込みのボタン（「これから分析する人」など）</td>
+              <td>選んでいる状態を紺の背景だけで表しているので、強制カラーモードではどれを選んでいるかわからない</td>
+              <td>DADS（強制カラーモード）、WCAG 1.4.1</td>
+            </tr>
+            <tr>
+              <td>上のメニューの「いまの画面」</td>
+              <td>薄い背景と太字で表している。強制カラーモードでは太字だけが残り、違いが小さい</td>
+              <td>DADS（強制カラーモード）</td>
+            </tr>
+            <tr>
+              <td>印（重複・再応募・次に分析など）</td>
+              <td>背景色の四角が消えるが、文字は残るので意味は伝わる。枠が消えて文字が地に溶け込む</td>
+              <td>DADS（強制カラーモード）</td>
+            </tr>
+            <tr>
+              <td>応募一覧の並べ替え</td>
+              <td>
+                つまみをドラッグするか、つまみを選んで ↑ ↓ キーで動かす。<strong>クリックだけで動かす方法がない</strong>（キーボードの方法では WCAG 2.5.7 を満たさない）
+              </td>
+              <td>WCAG 2.5.7</td>
+            </tr>
+            <tr>
+              <td>design-plan.html の言葉</td>
+              <td>絞り込みを「タブ」と呼んでいる。実装は押した状態を持つボタンで DADS に合っているので、文書の言葉を「ボタン」にそろえる</td>
+              <td>DADS（タブ）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="checks">4. 品質の確かめ方</h2>
+      <p>DADS 自身の点検（2025-11〜12）と同じやり方を、このアプリの大きさに合わせて使う。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>確かめること</th><th>やり方</th><th>いつ</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>機械で見つかる問題（コントラスト、ラベルのない入力欄など）</td>
+              <td>
+                axe-core（アクセシビリティの問題を自動で探す道具）。ブラウザの拡張機能か、テストに組み込んで使う。機械で見つかるのは問題の一部だけなので、下の手での確かめと組み合わせる
+              </td>
+              <td>画面を変えるたび</td>
+            </tr>
+            <tr>
+              <td>HTML の書き方の誤り</td>
+              <td><a href="https://validator.w3.org/nu/">Nu Html Checker</a>（W3C の HTML のチェッカー）</td>
+              <td>画面を変えるたび</td>
+            </tr>
+            <tr>
+              <td>キーボードだけで使えるか</td>
+              <td>マウスを使わず Tab・Enter・Space・矢印キーで、一覧・詳細・抽選・設定の操作を最後まで行う。フォーカスが見えるか、順番が自然かも見る</td>
+              <td>画面を変えるたび</td>
+            </tr>
+            <tr>
+              <td>読み上げで使えるか</td>
+              <td>NVDA（Windows の無料の読み上げソフト）と Chrome で、ボタンや印の読み上げを聞く</td>
+              <td>大きな変更のとき</td>
+            </tr>
+            <tr>
+              <td>強制カラーモード</td>
+              <td>Chrome の開発者ツールの「Rendering」で forced-colors を「active」にして表示を見る</td>
+              <td>大きな変更のとき</td>
+            </tr>
+            <tr>
+              <td>拡大・狭い幅</td>
+              <td>
+                ブラウザで 200% に拡大し、文字の重なりや切れがないか見る。さらに 400% に拡大する（または開発者ツールで幅を 320px にする）と、横スクロールしなくても読めるか見る
+              </td>
+              <td>大きな変更のとき</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="next">5. 次の進め方</h2>
+      <div class="note">
+        <p>
+          2026-12-09 に1〜2を行った（この文書の3章と、design-plan.html v1.1）。3〜4（画面を直すことと、自動の点検を入れること）は、次の PR
+          で行う。
+        </p>
+      </div>
+      <ol>
+        <li>
+          <strong>点検:</strong> 4章のやり方で全画面（一覧・詳細・抽選・設定・配信用画面）を点検し、3章の表に結果を足す
+        </li>
+        <li>
+          <strong>デザインの決まりを直す:</strong> 文字の大きさ（16px 以上）、入力欄の枠と「前回から変わった」の印の色を、design-plan.html
+          に反映する。紺・金・紙の色の雰囲気は変えない
+        </li>
+        <li><strong>画面を直す:</strong> 決まりに合わせて CSS と部品を直す。並べ替えに「上へ」「下へ」のボタンを足す</li>
+        <li><strong>自動の点検を入れる:</strong> axe-core をテストに組み込み、同じ問題が戻ってこないようにする</li>
+      </ol>
+      <p>文書（1〜2）と画面（3〜4）を分けるため、1〜2 はこの PR、3〜4 は次の PR で行う。</p>
+
+      <h2 id="unread">6. 読めなかった資料</h2>
+      <ul>
+        <li>
+          <a
+            href="https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/e2a06143-ed29-4f1d-9c31-0f06fca67afc/cbd5b6f6/20250930_website_guidelines.pdf"
+            >デジタル庁 ウェブサイトガイドライン（2025-09-30）</a
+          >: PDF の本文を取り出せなかった。政府の広報サイト向けなので、このアプリへの影響は小さいと考えている（推測）
+        </li>
+        <li>
+          <a
+            href="https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/08ed88e1-d622-43cb-900b-84957ab87826/bf5f4482/20251016_introduction_to_web_accessibility.pdf"
+            >ウェブアクセシビリティ導入ガイドブック（2025-10-16 版の PDF）</a
+          >: ファイルが大きく、読み込めなかった
+        </li>
+      </ul>
+
+      <p class="doc-meta">
+        出典: デジタル庁デザインシステムウェブサイト <a href="https://design.digital.go.jp/dads/">https://design.digital.go.jp/dads/</a>
+      </p>
+    </main>
+  </body>
+</html>
