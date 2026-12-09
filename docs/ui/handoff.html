@@ -28,6 +28,10 @@
         </li>
         <li>色・文字・構造・動き・言葉の決まりと、その理由: <a href="design-plan.html">design-plan.html</a></li>
         <li>
+          守る品質の基準（デジタル庁デザインシステムと WCAG 2.2 の調査）と、今の画面との差:
+          <a href="guidelines.html">guidelines.html</a>
+        </li>
+        <li>
           各画面のHTML（キャンバスと同じもの）: <code>mockups/</code>（リポジトリには入れていません。プロジェクトの共有フォルダの
           design/mockups/ にあります）
         </li>
@@ -74,10 +78,11 @@
   --color-surface: #FFFFFF;  /* カード */
   --color-navy: #14264A;     /* 主な文字・強調 */
   --color-gold: #C9A24B;     /* 区切りの線だけ */
-  --color-gold-text: #8A6A1E;/* 「前回から変わった」の文字 */
+  --color-gold-text: #8A6A1E;/* 「前回から変わった」の文字と点 */
   --color-text: #1C2330;
   --color-text-sub: #4A5262;
-  --color-border: #DCE1EA;
+  --color-border: #DCE1EA;   /* カードの枠など飾りの線 */
+  --color-border-input: #767E8C; /* 入力欄の枠・表の見出しの区切り（3:1 以上） */
   --color-warn: #A1251B;     /* 重複・条件外・取り消し */
   --color-info: #1F4E9A;     /* 再応募 */
   --radius-card: 10px;
@@ -92,7 +97,7 @@
         </li>
         <li id="request-4">
           <strong>応募一覧には通し番号を付けない。</strong>
-          ステータスごとの見出し（分析中・分析予定・未着手）で区切り、次に分析する人に「次に分析」と付けます。件数はステータスのタブに出します（<a
+          ステータスごとの見出し（分析中・分析予定・未着手）で区切り、次に分析する人に「次に分析」と付けます。件数はステータスの絞り込みボタンに出します（<a
             href="design-plan.html#structure"
             >design-plan.html の4章</a
           >）。
