@@ -48,7 +48,9 @@ npm run build        # 本番用にビルド（dist/ に出力）
 | `e2e/font-size.spec.ts` | 14px より小さい文字がないか。本文・ボタン・入力欄・入力欄の名前・表の文字が 16px 以上か |
 | `e2e/colors.spec.ts` | 入力欄の枠と「前回から変わった」の点が、背景とのコントラスト比 3:1 以上か |
 | `e2e/forced-colors.spec.ts` | 強制カラーモード（背景色が消える表示）でも、選んでいる状態や点がわかるか |
-| `e2e/reorder.spec.ts` | 応募一覧の「上へ」「下へ」ボタンで並べ替えられるか |
+| `e2e/reorder.spec.ts` | 応募一覧の「上へ」「下へ」ボタンとつまみで並べ替えられるか。並べ替えた後もフォーカスが同じ人の部品に残るか |
+| `e2e/focus.spec.ts` | フォーカスの枠が、外側が黒・内側が黄色の二重線か（紺のバーの中でも見えるか） |
+| `e2e/target-size.spec.ts` | 表の中のリンクと「設定を変える」の押せる範囲が 24×24px 以上か |
 
 ```sh
 npx playwright install chromium  # 最初に1回だけ。点検に使うブラウザ（Chromium）をダウンロードする

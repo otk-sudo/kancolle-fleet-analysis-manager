@@ -130,4 +130,76 @@ test.describe('並べ替えの「上へ」「下へ」ボタン', () => {
       await restoreOrder(request, original)
     }
   })
+
+  // キーボードで続けて並べ替えられるよう、動かした後もフォーカスが同じ人の部品に残ることを確かめる（WCAG 2.4.3）。
+  // 行が動くと部品が付け直されてフォーカスが外れることがあるので、画面が戻し直している
+  test('キーボードで「下へ」を押した後も、同じ人の「下へ」にフォーカスが残る', async ({ page, request }) => {
+    const original = await queueIds(request, 'pending')
+    expect(original.length, '「未着手」に3人以上いるサンプルデータが必要です（2人だと一番下に着いて「下へ」が押せなくなる）').toBeGreaterThan(2)
+    try {
+      await openAndWait(page, '/')
+      const group = groupOf(page, '未着手')
+      const before = await namesIn(group, page)
+      const [firstName, secondName] = before
+
+      // 同じ提督名の応募（再応募）が並んでいることがあるので、1行目のボタンを id で特定する
+      const downId = await itemRows(group, page)
+        .first()
+        .getByRole('button', { name: `${firstName} 提督を下へ`, exact: true })
+        .getAttribute('id')
+      expect(downId).toBeTruthy()
+      const down = page.locator(`[id="${downId}"]`)
+      await down.focus()
+      await page.keyboard.press('Enter')
+
+      await expect.poll(() => namesIn(group, page)).toEqual([secondName, firstName, ...before.slice(2)])
+      await expect(down).toBeFocused()
+    } finally {
+      await restoreOrder(request, original)
+    }
+  })
+
+  test('「上へ」で一番上に着いたら、押せなくなった「上へ」の代わりに同じ人の「下へ」にフォーカスが移る', async ({ page, request }) => {
+    const original = await queueIds(request, 'scheduled')
+    expect(original.length, '「分析予定」に2人以上いるサンプルデータが必要です').toBeGreaterThan(1)
+    try {
+      await openAndWait(page, '/')
+      const group = groupOf(page, '分析予定')
+      const before = await namesIn(group, page)
+      const [firstName, secondName] = before
+
+      await group.getByRole('button', { name: `${secondName} 提督を上へ`, exact: true }).focus()
+      await page.keyboard.press('Enter')
+
+      await expect.poll(() => namesIn(group, page)).toEqual([secondName, firstName, ...before.slice(2)])
+      await expect(group.getByRole('button', { name: `${secondName} 提督を下へ`, exact: true })).toBeFocused()
+    } finally {
+      await restoreOrder(request, original)
+    }
+  })
+
+  test('つまみで ↓ キー、↑ キーと続けて押せて、フォーカスはつまみに残る', async ({ page, request }) => {
+    const original = await queueIds(request, 'scheduled')
+    expect(original.length, '「分析予定」に2人以上いるサンプルデータが必要です').toBeGreaterThan(1)
+    try {
+      await openAndWait(page, '/')
+      const group = groupOf(page, '分析予定')
+      const before = await namesIn(group, page)
+      const [firstName, secondName] = before
+
+      // つまみの読み上げ用の名前は「○○ 提督の順番を動かす（↑ ↓ キー）」
+      const handle = group.getByRole('button', { name: new RegExp(`^${firstName} 提督の順番を動かす`) })
+      await handle.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect.poll(() => namesIn(group, page)).toEqual([secondName, firstName, ...before.slice(2)])
+      await expect(handle).toBeFocused()
+
+      // 下がった行は部品ごと付け直されるので、フォーカスが外れやすい。戻っていれば、続けて ↑ キーで元に戻せる
+      await page.keyboard.press('ArrowUp')
+      await expect.poll(() => namesIn(group, page)).toEqual(before)
+      await expect(handle).toBeFocused()
+    } finally {
+      await restoreOrder(request, original)
+    }
+  })
 })

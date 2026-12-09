@@ -14,8 +14,9 @@ test.describe('リンクの大きさ', () => {
       await openAndWait(page, await pathOf(request, name))
 
       const links = page.locator('table a, a.settings-link')
-      // リンクがひとつもないと、何も確かめずに通ってしまうので、まずあることを確かめる
-      await expect(links.first()).toBeVisible()
+      // 表の中のリンクがひとつもないと、何も確かめずに通ってしまうので、まずあることを確かめる
+      // （抽選画面には「設定を変える」が必ずあるので、それとは別に表の中のリンクを数える）
+      await expect(page.locator('table a').first()).toBeVisible()
 
       const small: { text: string; width: number; height: number }[] = []
       for (const link of await links.all()) {

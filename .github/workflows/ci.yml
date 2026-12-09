@@ -80,6 +80,8 @@ jobs:
   e2e:
     name: 画面の自動点検
     runs-on: ubuntu-latest
+    # テストが止まって動かなくなっても、既定の 360 分まで待ち続けないよう、20 分で打ち切る
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -104,7 +106,7 @@ jobs:
       # 点検の中で起動するときに、待つ時間（240秒）を超えてしまわないようにするため
       - run: ./gradlew :backend:app:classes
         working-directory: .
-      # アクセシビリティ・文字の大きさ・色・強制カラーモード・並べ替えのボタンを点検する（frontend/e2e/）
+      # アクセシビリティ・文字の大きさ・色・強制カラーモード・並べ替えのボタン・フォーカスの枠・リンクの大きさを点検する（frontend/e2e/）
       - run: npm run test:e2e
       # 失敗したときに原因を調べられるよう、結果のページ（playwright-report/）を残す。
       # PRの「Checks」→ このジョブ →「Summary」の下の Artifacts からダウンロードできる。

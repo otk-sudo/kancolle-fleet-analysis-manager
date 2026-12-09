@@ -59,7 +59,11 @@ const BULK_OPTIONS: { value: string; status: string; reason?: SkipReason; label:
   { value: 'pending', status: 'pending', label: '未着手', button: 'を未着手にする' },
 ]
 
-/** 失敗したときに画面の上に出す内容 */
+/**
+ * 失敗したときに画面の上に出す内容。
+ * conflict が true のときは「最新の状態を読み込む」ボタンも出す（ほかの人が先に変更していた（409）ときと、
+ * 並べ替えはできたが一覧を読み込み直せなかったとき）
+ */
 type Failure = { title: string; message: string; conflict: boolean }
 
 /** 並べ替えで動かす向き */
@@ -69,6 +73,14 @@ type Direction = 'up' | 'down'
 function moveButtonId(applicationId: string, direction: Direction): string {
   return `move-${direction}-${applicationId}`
 }
+
+/** つまみ（↑ ↓ キーで並べ替える部品）の id（並べ替えた後に、同じつまみへフォーカスを戻すため） */
+function handleId(applicationId: string): string {
+  return `move-handle-${applicationId}`
+}
+
+/** 並べ替えた後にフォーカスを戻す部品。「上へ」「下へ」のボタンか、つまみ */
+type FocusTarget = Direction | 'handle'
 
 /**
  * 応募一覧（仕様 7.1）。「次に分析する順」に、ステータスごとのまとまり（分析中・分析予定・未着手）で区切って並べる。
@@ -102,9 +114,9 @@ function ApplicationListPage() {
   // 並べ替えの通信中か。続けて押されたときに、古い並びをもとに2回目を送らないようにする（二重送信の防止）。
   // useRef: 値を覚えておくが、変えても画面を描き直さない入れ物
   const moving = useRef(false)
-  // 「上へ」「下へ」で並べ替えた後に、フォーカスを戻すボタン。
-  // 行が動くと、押したボタンが画面の部品ごと付け直されてフォーカスが外れることがあるため、読み込み直した後に戻す
-  const focusAfterMove = useRef<{ id: string; direction: Direction } | null>(null)
+  // 「上へ」「下へ」やつまみで並べ替えた後に、フォーカスを戻す部品。
+  // 行が動くと、押した部品が画面の部品ごと付け直されてフォーカスが外れることがあるため、読み込み直した後に戻す
+  const focusAfterMove = useRef<{ id: string; target: FocusTarget } | null>(null)
   const [dialog, confirm] = useConfirm()
 
   const filtered = Boolean(purpose || rankingEffort || flag || keyword)
@@ -160,14 +172,19 @@ function ApplicationListPage() {
     }
   }, [load, applyResult])
 
-  // 「上へ」「下へ」で並べ替えた後、一覧を読み込み直して描き直したら、押したボタンにフォーカスを戻す。
-  // 端に着いて押したボタンが押せなくなったときは、反対向きのボタンに戻す（キーボードで続けて操作できるように）
+  // 並べ替えた後、一覧を読み込み直して描き直したら、操作した部品にフォーカスを戻す。
+  // つまみはいつでも押せるので、そのまま戻す。
+  // 「上へ」「下へ」が端に着いて押せなくなったときは、反対向きのボタンに戻す（キーボードで続けて操作できるように）
   useEffect(() => {
     const pending = focusAfterMove.current
     if (!pending) return
     focusAfterMove.current = null
-    const pressed = document.getElementById(moveButtonId(pending.id, pending.direction))
-    const opposite = document.getElementById(moveButtonId(pending.id, pending.direction === 'up' ? 'down' : 'up'))
+    if (pending.target === 'handle') {
+      document.getElementById(handleId(pending.id))?.focus()
+      return
+    }
+    const pressed = document.getElementById(moveButtonId(pending.id, pending.target))
+    const opposite = document.getElementById(moveButtonId(pending.id, pending.target === 'up' ? 'down' : 'up'))
     if (pressed instanceof HTMLButtonElement && !pressed.disabled) {
       pressed.focus()
     } else if (opposite instanceof HTMLButtonElement) {
@@ -195,9 +212,9 @@ function ApplicationListPage() {
   /**
    * target を、同じステータスの中で after の後ろへ動かす（after が null なら先頭へ）。
    * APIは「どの応募の後ろに入れるか」で指定する。
-   * focusButton を渡すと、読み込み直した後にその「上へ」「下へ」ボタンへフォーカスを戻す。
+   * focusTarget を渡すと、読み込み直した後にその部品（「上へ」「下へ」ボタンか、つまみ）へフォーカスを戻す。
    */
-  async function moveAfter(target: Application, after: string | null, focusButton?: Direction) {
+  async function moveAfter(target: Application, after: string | null, focusTarget?: FocusTarget) {
     if (moving.current) return
     moving.current = true
     try {
@@ -211,12 +228,21 @@ function ApplicationListPage() {
         return
       }
       setMessage('')
-      if (focusButton) focusAfterMove.current = { id: target.id, direction: focusButton }
+      if (focusTarget) focusAfterMove.current = { id: target.id, target: focusTarget }
       const result = await load()
-      // 読み込みに失敗したときは表が描き直されないので、フォーカスを戻す予約を取り消す。
-      // 残したままだと、あとで別の理由で一覧が変わったときに、急にボタンへフォーカスが飛んでしまう
-      if (result.list.error) focusAfterMove.current = null
       applyResult(result)
+      if (result.list.error) {
+        // 読み込みに失敗したときは表が描き直されないので、フォーカスを戻す予約を取り消す。
+        // 残したままだと、あとで別の理由で一覧が変わったときに、急にボタンへフォーカスが飛んでしまう
+        focusAfterMove.current = null
+        // 順番はサーバーで変わったのに、表は前の並びのまま。古い並びで続けて動かすと思わぬ位置へ行くので、
+        // 「最新の状態を読み込む」ボタンを出して、読み込み直してもらう
+        setFailure({
+          title: `${target.admiralName} 提督の順番は変えましたが、一覧を読み込み直せませんでした`,
+          message: errorMessage(result.list.error),
+          conflict: true,
+        })
+      }
     } finally {
       moving.current = false
     }
@@ -231,18 +257,18 @@ function ApplicationListPage() {
    * target を同じステータスの中で1つ上か下へ動かす。↑ ↓ キーと「上へ」「下へ」のボタンで共通に使う。
    * 一番上の人を上へ、一番下の人を下へは動かさない。
    */
-  function moveOneStep(target: Application, direction: Direction, focusButton?: Direction) {
+  function moveOneStep(target: Application, direction: Direction, focusTarget: FocusTarget) {
     const group = items.filter((item) => item.status === target.status)
     const index = group.findIndex((item) => item.id === target.id)
     if (index === -1) return
     if (direction === 'up') {
       if (index === 0) return
       // 1つ上に行く = 2つ上の人の後ろに入る（2つ上がいなければ先頭）
-      void moveAfter(target, index >= 2 ? group[index - 2].id : null, focusButton)
+      void moveAfter(target, index >= 2 ? group[index - 2].id : null, focusTarget)
     } else {
       if (index === group.length - 1) return
       // 1つ下に行く = すぐ下の人の後ろに入る
-      void moveAfter(target, group[index + 1].id, focusButton)
+      void moveAfter(target, group[index + 1].id, focusTarget)
     }
   }
 
@@ -250,7 +276,7 @@ function ApplicationListPage() {
   function onHandleKey(event: KeyboardEvent, target: Application) {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
     event.preventDefault()
-    moveOneStep(target, event.key === 'ArrowUp' ? 'up' : 'down')
+    moveOneStep(target, event.key === 'ArrowUp' ? 'up' : 'down', 'handle')
   }
 
   // ───── ドラッグで並べ替える（ブラウザに備わっている HTML のドラッグ＆ドロップを使う） ─────
@@ -565,6 +591,7 @@ function ApplicationListPage() {
                         <div className="reorder-cell">
                           <button
                             type="button"
+                            id={handleId(item.id)}
                             className="drag-handle"
                             draggable
                             aria-label={`${item.admiralName} 提督の順番を動かす（↑ ↓ キー）`}

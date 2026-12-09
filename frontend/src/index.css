@@ -296,7 +296,9 @@ input[type='checkbox'] {
  * デジタル庁デザインシステムの決まりどおり、外側が黒の 4px、内側が黄の 2px の二重線にする（design-plan.html 2章「フォーカスの枠」）。
  * outline（外側の黒）を部品から 2px 離して描き、そのすき間を box-shadow（部品のまわりの影）の黄色で埋める。
  * 明るい地の上では黒が、紺地の上では黄色が見えるので、どこでも同じ指定でよい。
- * 強制カラーモードでは box-shadow は消えるが、outline は OS の色で残る
+ * 強制カラーモードでは box-shadow は消えるが、outline は OS の色で残る。
+ * 注意: 影（box-shadow）を持つ部品を新しく作るときは、その部品の :focus-visible にも黄色の線を足すこと。
+ * ここと同じかそれより強い指定で box-shadow を書くと、そちらが勝って黄色の線が消えてしまう
  */
 :focus-visible {
   outline: 4px solid var(--color-focus-outer);
