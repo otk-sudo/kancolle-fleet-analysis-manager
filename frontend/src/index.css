@@ -2,8 +2,8 @@
  * 画面全体の見た目。
  * デザインの決まり（色・文字・動き）とその理由は、docs/ui/design-plan.html と docs/ui/handoff.html にある。
  *
- * 色はここの「デザイントークン」（--color-◯◯ という名前の変数）にまとめ、画面ごとに色コードを直接書かない。
- * 色を変えたくなったら、ここの1か所を変えれば全画面に反映される。
+ * 色と文字の大きさはここの「デザイントークン」（--color-◯◯・--font-size-◯◯ という名前の変数）にまとめ、
+ * 画面ごとに色コードや 12px のような値を直接書かない。変えたくなったら、ここの1か所を変えれば全画面に反映される。
  * 画面は明るい1つのテーマだけにする（暗い画面用の色は作らない。2026-10-03 決定）。
  */
 :root {
@@ -13,14 +13,27 @@
   --color-navy: #14264a; /* 主な文字・強調 */
   --color-navy-hover: #0a1630;
   --color-navy-soft: #eceff5; /* 今いるメニューの背景 */
-  --color-gold: #c9a24b; /* 区切りの線と「前回から変わった」の点だけ */
-  --color-gold-text: #8a6a1e; /* 「前回から変わった」の文字 */
+  /*
+   * 金は飾りの線（ヘッダーの下線）だけに使う。白地とのコントラスト比が 2.4:1 しかなく、
+   * 見えないと困る文字や印には足りないため（design-plan.html v1.1 の2章）
+   */
+  --color-gold: #c9a24b;
+  /* 濃い金。「前回から変わった」の文字と点に使う。白地で 5.05:1 あり、文字にも印にも使える */
+  --color-gold-text: #8a6a1e;
   --color-text: #1c2330;
   --color-text-sub: #4a5262; /* 補足の文字 */
   --color-text-label: #3d4656; /* 入力欄の名前 */
-  --color-border: #dce1ea; /* カードの枠 */
-  --color-border-input: #b9c0cc; /* 入力欄の枠 */
-  --color-row-line: #e6e9ee; /* 表の行の区切り */
+  --color-border: #dce1ea; /* カードの枠（飾りの線なので薄くてよい） */
+  /*
+   * 入力欄の枠。入力欄の場所は見えないと使えないので、白・地・濃い地のどれの上でも
+   * コントラスト比 3:1 以上になる灰色にする（WCAG 1.4.11。design-plan.html v1.1 の2章）
+   */
+  --color-border-input: #767e8c;
+  /* 表の見出しとデータの区切り。これも意味のある線なので、入力欄の枠と同じ色にする（design-plan.html v1.1 の2章） */
+  --color-table-head-line: var(--color-border-input);
+  /* 札（ステータス・匿名希望）の枠。札の意味は文字で読めるので飾りの線として扱い、今までの薄い灰色のままにする */
+  --color-border-tag: #b9c0cc;
+  --color-row-line: #e6e9ee; /* 表の行の区切り（飾りの線） */
   --color-row-hover: #f6f2e8;
   --color-row-selected: #f7f1df;
   --color-warn: #a1251b; /* 重複・条件外・取り消し */
@@ -28,6 +41,8 @@
   --color-info-soft: #e6edf8;
   --color-on-dark: #ffffff; /* 濃い地（紺・赤茶）の上の文字 */
   --color-on-dark-line: #8fa3c4; /* 紺地の上の枠線（「選ぶのをやめる」） */
+  --color-focus-outer: #000000; /* フォーカスの枠の外側（DADS の決まり。変えない） */
+  --color-focus-inner: #ffd43d; /* フォーカスの枠の内側（DADS の Yellow-300。変えない） */
   --color-backdrop: rgba(20, 38, 74, 0.35); /* ダイアログの後ろを暗くする色（紺を透かしたもの） */
   --color-shadow: rgba(20, 38, 74, 0.25); /* ダイアログの影 */
   --radius-card: 10px;
@@ -39,9 +54,20 @@
   --font-heading: 'Shippori Mincho B1', serif;
   --font-body: 'BIZ UDPGothic', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
 
+  /*
+   * 文字の大きさは2段階だけ（見出しと配信用画面を除く。design-plan.html v1.1 の3章）。
+   * デジタル庁デザインシステム（DADS）の「本文と操作する部品は 16px 以上」に合わせた。
+   * 14px より小さい文字（12px・13px）は使わない
+   */
+  --font-size-body: 16px; /* 本文、ボタン、入力欄、入力欄の名前、表の見出しとデータ */
+  --font-size-note: 14px; /* 場所が足りないときの補足だけ（印、件数、入力欄の下の補足、凡例など） */
+  /* 行の高さ。読む文は DADS の標準（170%）、表や部品は行が増えすぎないよう少し詰める */
+  --line-height-body: 1.7;
+  --line-height-compact: 1.5;
+
   font-family: var(--font-body);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   color: var(--color-text);
   background: var(--color-ground);
 }
@@ -139,7 +165,6 @@ a:hover {
   margin: 6px 0 0;
   max-width: 40em;
   color: var(--color-text-sub);
-  font-size: 14px;
 }
 
 /* 左に主な内容、右に操作を置く2列。画面が狭いと自動で1列になる（flex-wrap） */
@@ -195,15 +220,16 @@ a:hover {
 }
 .card-note {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-note);
   color: var(--color-text-sub);
 }
 
 .sub {
   color: var(--color-text-sub);
 }
+/* 補足の文（日時の補足、チェックボックスの下の説明など） */
 .small {
-  font-size: 13px;
+  font-size: var(--font-size-note);
 }
 .nowrap {
   white-space: nowrap;
@@ -229,12 +255,11 @@ a:hover {
 }
 .field > label,
 .field-label {
-  font-size: 13px;
   font-weight: 700;
   color: var(--color-text-label);
 }
 .field-help {
-  font-size: 12px;
+  font-size: var(--font-size-note);
   color: var(--color-text-sub);
 }
 input,
@@ -266,10 +291,19 @@ input[type='checkbox'] {
   margin: 0;
   accent-color: var(--color-navy);
 }
-/* キーボードで操作している人に、いまどこにいるかがはっきりわかるようにする */
+/*
+ * キーボードで操作している人に、いまどこにいるかがはっきりわかるようにする。
+ * デジタル庁デザインシステムの決まりどおり、外側が黒の 4px、内側が黄の 2px の二重線にする（design-plan.html 2章「フォーカスの枠」）。
+ * outline（外側の黒）を部品から 2px 離して描き、そのすき間を box-shadow（部品のまわりの影）の黄色で埋める。
+ * 明るい地の上では黒が、紺地の上では黄色が見えるので、どこでも同じ指定でよい。
+ * 強制カラーモードでは box-shadow は消えるが、outline は OS の色で残る。
+ * 注意: 影（box-shadow）を持つ部品を新しく作るときは、その部品の :focus-visible にも黄色の線を足すこと。
+ * ここと同じかそれより強い指定で box-shadow を書くと、そちらが勝って黄色の線が消えてしまう
+ */
 :focus-visible {
-  outline: 3px solid var(--color-info);
+  outline: 4px solid var(--color-focus-outer);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-focus-inner);
 }
 
 /* ボタンは3種類: 主な操作（紺地）、ほかの操作（紺の枠）、取り消しなど注意の操作（赤茶の枠） */
@@ -348,7 +382,6 @@ input[type='checkbox'] {
 }
 .notice-text {
   color: var(--color-text-label);
-  font-size: 14px;
 }
 .notice.notice-error {
   border-color: var(--color-warn);
@@ -368,10 +401,10 @@ input[type='checkbox'] {
   display: inline-block;
   padding: 2px 12px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--font-size-note);
   font-weight: 700;
   white-space: nowrap;
-  border: 1px solid var(--color-border-input);
+  border: 1px solid var(--color-border-tag);
   color: var(--color-text);
   background: var(--color-surface);
 }
@@ -395,7 +428,7 @@ input[type='checkbox'] {
   margin-right: 4px;
   padding: 1px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: var(--font-size-note);
   font-weight: 700;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -418,9 +451,9 @@ input[type='checkbox'] {
   display: inline-block;
   margin-left: 6px;
   padding: 1px 6px;
-  border: 1px solid var(--color-border-input);
+  border: 1px solid var(--color-border-tag);
   border-radius: 4px;
-  font-size: 12px;
+  font-size: var(--font-size-note);
   color: var(--color-text-sub);
   white-space: nowrap;
 }
@@ -430,20 +463,23 @@ input[type='checkbox'] {
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: var(--font-size-note);
   font-weight: 700;
   color: var(--color-on-dark);
   background: var(--color-navy);
   white-space: nowrap;
 }
 
-/* 「前回から変わった」を示す金の点 */
+/*
+ * 「前回から変わった」を示す濃い金の点。見えないと意味が伝わらない印なので、
+ * 飾り用の金ではなく、背景と 3:1 以上の差がある濃い金で塗る（design-plan.html v1.1 の2章）
+ */
 .changed-dot {
   display: inline-block;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--color-gold);
+  background: var(--color-gold-text);
   flex: none;
 }
 
@@ -460,13 +496,14 @@ table {
   width: 100%;
   border-collapse: collapse;
 }
+/* 表は行が多いので、読む文より行の高さを少し詰める */
 th,
 td {
   text-align: left;
   vertical-align: top;
+  line-height: var(--line-height-compact);
 }
 thead th {
-  font-size: 13px;
   color: var(--color-text-sub);
   font-weight: 700;
 }
@@ -480,8 +517,9 @@ thead th {
 table.applications {
   min-width: 1040px;
 }
+/* 見出しとデータの境目は意味のある線なので、濃い灰色にする（design-plan.html v1.1 の2章） */
 table.applications thead tr {
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-table-head-line);
 }
 table.applications th,
 table.applications td {
@@ -506,7 +544,6 @@ table.applications tr.group-heading th {
 .group-title {
   font-weight: 700;
   color: var(--color-navy);
-  font-size: 16px;
 }
 .group-count {
   margin-left: 8px;
@@ -515,7 +552,7 @@ table.applications tr.group-heading th {
 .group-note {
   margin-left: 16px;
   color: var(--color-text-sub);
-  font-size: 13px;
+  font-size: var(--font-size-note);
 }
 table.applications tbody tr.item {
   border-top: 1px solid var(--color-row-line);
@@ -539,6 +576,16 @@ table.applications tbody tr.item.drop-after {
 }
 .applicant-name {
   font-weight: 700;
+}
+/*
+ * 表の中のリンクと「設定を変える」は、押せる範囲を 24×24 px 以上にする（DADS の決まり: リンクも 24×24 以上。guidelines.html の3章）。
+ * inline-block にすると、リンクの高さが文字の高さ（約15px）ではなく行の高さになる。min-height で 24px を守る
+ */
+td a,
+.settings-link {
+  display: inline-block;
+  min-height: 24px;
+  min-width: 24px;
 }
 /*
  * 表の中のチェックボックス。チェックボックス自体は20pxと小さいので、まわりの label を44px四方にして、
@@ -566,13 +613,45 @@ table.applications tbody tr.item.drop-after {
   padding: 0;
 }
 
+/* 並べ替えの列: つまみと「上へ」「下へ」のボタンを横に並べる */
+.reorder-cell {
+  display: flex;
+  align-items: center;
+}
+/*
+ * 「上へ」「下へ」のボタン。ドラッグできない人もクリックだけで並べ替えられるようにする（WCAG 2.5.7）。
+ * 表の中で目立ちすぎないよう枠のない控えめな見た目にし、押せる範囲は 44×44px 以上にする（design-plan.html v1.1 の4章）
+ */
+.move-button {
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-sub);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.move-button:hover:not(:disabled) {
+  background: var(--color-navy-soft);
+  color: var(--color-navy);
+}
+/* 一番上の「上へ」・一番下の「下へ」は押せないので、薄くして押せないことを見せる */
+.move-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 /* 印の意味の説明（一覧の下） */
 dl.legend {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 24px;
-  font-size: 13px;
+  font-size: var(--font-size-note);
   color: var(--color-text-sub);
 }
 dl.legend > div {
@@ -599,9 +678,11 @@ table.answers td {
   padding: 10px 12px;
   border-top: 1px solid var(--color-row-line);
 }
+/* 見出しとデータの境目は意味のある線なので、濃い灰色にする（design-plan.html v1.1 の2章） */
 table.answers thead th {
   padding: 8px 12px;
   border-top: 0;
+  border-bottom: 1px solid var(--color-table-head-line);
 }
 table.answers tr > :first-child {
   padding-left: 0;
@@ -634,11 +715,18 @@ table.simple td {
 }
 table.simple thead th {
   border-top: 0;
+  border-bottom: 1px solid var(--color-table-head-line);
 }
-/* 抽選記録の中の表のように、狭い場所に置く小さな表 */
+/*
+ * 抽選記録の中の表のように、狭い場所に置く小さな表。
+ * 表のデータも 16px にする決まり（design-plan.html v1.1 の3章）なので、文字は小さくせず、余白だけ詰める
+ */
 table.simple.compact-table {
   min-width: 0;
-  font-size: 13px;
+}
+table.simple.compact-table th,
+table.simple.compact-table td {
+  padding: 6px;
 }
 table.simple tr > :first-child {
   padding-left: 0;
@@ -781,7 +869,6 @@ dialog.confirm::backdrop {
 /* ───────── 詳細画面 ───────── */
 
 .back-link {
-  font-size: 14px;
   align-self: flex-start;
   padding: 10px 0;
 }
@@ -819,7 +906,7 @@ dialog.confirm::backdrop {
 /* 「書いてくれたこと」（目標・相談内容）は大きめの文字で読みやすく */
 .written h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--font-size-body);
   color: var(--color-text-sub);
 }
 .written p {
@@ -859,7 +946,6 @@ ul.plain li {
   border-top: 1px solid var(--color-row-line);
 }
 details.more {
-  font-size: 14px;
   color: var(--color-text-label);
 }
 details.more summary {
@@ -988,7 +1074,8 @@ input.number-input {
   }
 }
 .stream-note {
-  font-size: 14px;
+  /* 配信では画面が縮小されることが多いので、補足でも本文と同じ 16px より小さくしない */
+  font-size: var(--font-size-body);
   color: var(--color-text-sub);
 }
 .stream-controls {
@@ -998,7 +1085,7 @@ input.number-input {
   margin-top: 48px;
   padding-top: 16px;
   border-top: 1px dashed var(--color-border);
-  font-size: 14px;
+  font-size: var(--font-size-body);
 }
 .error {
   color: var(--color-warn);
@@ -1013,5 +1100,39 @@ input.number-input {
   dialog.confirm[open],
   .stream-drawing {
     animation: none;
+  }
+}
+
+/*
+ * 強制カラーモード（design-plan.html v1.1 の2章「強制カラーモード」）。
+ * @media (forced-colors: active) は、Windows のコントラストテーマなどで、OS がページの色を決まった色に
+ * 塗り替えているときだけ効く指定。このとき背景色と影は消えるので、背景色だけで表している「選んでいる状態」や
+ * 「印」が見えなくなる。そこで、消えない「線」（枠線・下線）で同じことを表す。ふだんの見た目は変えない。
+ * CanvasText は「その OS のテーマでの文字の色」を表す CSS の決まった色の名前（システムカラー）。
+ * 線の色を OS の色に合わせるために使う（このモードでは色コードを書いても OS の色に置き換わる）。
+ */
+@media (forced-colors: active) {
+  /* 絞り込みのボタン: 押している状態を太い枠線で表す。枠が太くなった分だけ左右の余白を減らし、幅を変えない */
+  .status-tab[aria-pressed='true'] {
+    border-width: 3px;
+    padding: 0 14px;
+  }
+  /* 上のメニュー: 今いる画面のリンクに太い下線を引く */
+  .site-nav a.active {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+  /* 「前回から変わった」の点: 塗りが消えても丸が残るよう、枠線で描く */
+  .changed-dot {
+    border: 2px solid CanvasText;
+    box-sizing: border-box;
+  }
+  /* 印と札: 背景色の四角が消えても形が残るよう、枠線を付ける */
+  .mark,
+  .tag,
+  .tag-next,
+  .status {
+    border: 1px solid CanvasText;
   }
 }

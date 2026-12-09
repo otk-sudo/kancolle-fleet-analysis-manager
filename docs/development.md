@@ -58,6 +58,7 @@
 - テストを無効化・スキップしてCIを通すことはしない
 - SQLite に保存する部品のテスト（`backend/infra` の `infra/sqlite/`）は、テストごとに一時フォルダに新しいデータベースのファイルを作って使う（JUnit の `@TempDir`）。ほかのテストに前のデータが残らないようにするため
 - Spring Boot ごと動かすテスト（`backend/app`）は、保存先をメモリにしている（`app/src/test/resources/config/application.yml`）。SQLite で起動できるかは `SqliteStorageConfigTest` で確かめる
+- 画面（`frontend/src`）を変えたら、`cd frontend && npm run test:e2e` を通す。アクセシビリティ（axe-core）・文字の大きさ・色・強制カラーモード・並べ替えのボタン・フォーカスの枠・リンクの大きさを、本物のブラウザで自動で点検する（基準は `docs/ui/guidelines.html` の2章と `docs/ui/design-plan.html`）。動かし方は [frontend/README.md](../frontend/README.md) の「画面の自動点検」
 
 ## 7. Git・PR
 - `main` へ直接プッシュしない。ブランチを切ってPRを出す

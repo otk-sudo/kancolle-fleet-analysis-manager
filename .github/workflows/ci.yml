@@ -1,5 +1,5 @@
 # GitHub Actions の設定。プッシュやPRのたびに、GitHub上で自動的にチェックを実行する（CI: 継続的インテグレーション）。
-# 3つのジョブ（api / backend / frontend）は同時に動き、どれか1つでも失敗するとPRに赤い×が付く。
+# ジョブ（api / scripts / backend / frontend / e2e）は同時に動き、どれか1つでも失敗するとPRに赤い×が付く。
 # 結果はPRの「Checks」タブで見られる。
 name: CI
 
@@ -76,3 +76,44 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  e2e:
+    name: 画面の自動点検
+    runs-on: ubuntu-latest
+    # テストが止まって動かなくなっても、既定の 360 分まで待ち続けないよう、20 分で打ち切る
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      # 点検ではバックエンドも動かす（Playwright の webServer が、サンプルデータ入りで起動する。frontend/playwright.config.ts）ので、
+      # Java と Gradle も用意する
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # Playwright が動かすブラウザ（Chromium）と、Linux で動かすのに必要な部品（--with-deps）を入れる
+      - run: npx playwright install --with-deps chromium
+      # バックエンドを先にコンパイルしておく。初回の依存ライブラリのダウンロードとコンパイルに時間がかかり、
+      # 点検の中で起動するときに、待つ時間（240秒）を超えてしまわないようにするため
+      - run: ./gradlew :backend:app:classes
+        working-directory: .
+      # アクセシビリティ・文字の大きさ・色・強制カラーモード・並べ替えのボタン・フォーカスの枠・リンクの大きさを点検する（frontend/e2e/）
+      - run: npm run test:e2e
+      # 失敗したときに原因を調べられるよう、結果のページ（playwright-report/）を残す。
+      # PRの「Checks」→ このジョブ →「Summary」の下の Artifacts からダウンロードできる。
+      # if: ${{ !cancelled() }} は「途中で失敗しても、取り消されていなければ実行する」という意味
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14
