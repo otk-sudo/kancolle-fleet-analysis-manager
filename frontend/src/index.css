@@ -41,6 +41,8 @@
   --color-info-soft: #e6edf8;
   --color-on-dark: #ffffff; /* 濃い地（紺・赤茶）の上の文字 */
   --color-on-dark-line: #8fa3c4; /* 紺地の上の枠線（「選ぶのをやめる」） */
+  --color-focus-outer: #000000; /* フォーカスの枠の外側（DADS の決まり。変えない） */
+  --color-focus-inner: #ffd43d; /* フォーカスの枠の内側（DADS の Yellow-300。変えない） */
   --color-backdrop: rgba(20, 38, 74, 0.35); /* ダイアログの後ろを暗くする色（紺を透かしたもの） */
   --color-shadow: rgba(20, 38, 74, 0.25); /* ダイアログの影 */
   --radius-card: 10px;
@@ -289,10 +291,17 @@ input[type='checkbox'] {
   margin: 0;
   accent-color: var(--color-navy);
 }
-/* キーボードで操作している人に、いまどこにいるかがはっきりわかるようにする */
+/*
+ * キーボードで操作している人に、いまどこにいるかがはっきりわかるようにする。
+ * デジタル庁デザインシステムの決まりどおり、外側が黒の 4px、内側が黄の 2px の二重線にする（design-plan.html 2章「フォーカスの枠」）。
+ * outline（外側の黒）を部品から 2px 離して描き、そのすき間を box-shadow（部品のまわりの影）の黄色で埋める。
+ * 明るい地の上では黒が、紺地の上では黄色が見えるので、どこでも同じ指定でよい。
+ * 強制カラーモードでは box-shadow は消えるが、outline は OS の色で残る
+ */
 :focus-visible {
-  outline: 3px solid var(--color-info);
+  outline: 4px solid var(--color-focus-outer);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-focus-inner);
 }
 
 /* ボタンは3種類: 主な操作（紺地）、ほかの操作（紺の枠）、取り消しなど注意の操作（赤茶の枠） */
@@ -565,6 +574,16 @@ table.applications tbody tr.item.drop-after {
 }
 .applicant-name {
   font-weight: 700;
+}
+/*
+ * 表の中のリンクと「設定を変える」は、押せる範囲を 24×24 px 以上にする（DADS の決まり: リンクも 24×24 以上。guidelines.html の3章）。
+ * inline-block にすると、リンクの高さが文字の高さ（約15px）ではなく行の高さになる。min-height で 24px を守る
+ */
+td a,
+.settings-link {
+  display: inline-block;
+  min-height: 24px;
+  min-width: 24px;
 }
 /*
  * 表の中のチェックボックス。チェックボックス自体は20pxと小さいので、まわりの label を44px四方にして、

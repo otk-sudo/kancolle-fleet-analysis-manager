@@ -8,7 +8,9 @@ import { defineConfig, devices } from '@playwright/test'
 const isCI = Boolean(process.env.CI)
 
 // Windows では gradlew ではなく gradlew.bat を使う（gradlew は Linux・Mac 用のシェルスクリプトのため）
-const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew'
+// Windows でも「今いるフォルダの gradlew.bat」と明示する。今いるフォルダからコマンドを探さない設定
+// （NoDefaultCurrentDirectoryInExePath）の環境では、名前だけだと見つからないため
+const gradlew = process.platform === 'win32' ? '.\\gradlew.bat' : './gradlew'
 
 export default defineConfig({
   // テストのファイルを置くフォルダ
