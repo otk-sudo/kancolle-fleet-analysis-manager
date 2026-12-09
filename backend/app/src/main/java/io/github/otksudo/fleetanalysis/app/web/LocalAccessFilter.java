@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * ほかのWebサイトからの攻撃を防ぐための確認（仕様 2章、docs/design.md 1章）。
+ * ほかのWebサイトからの攻撃を防ぐための確認（仕様 2章、docs/design.html 1章）。
  *
  * <p>ツールにはログインがない。代わりに、配信者さんのPCの中（127.0.0.1）でだけ待ち受けている。
  * それでも、配信者さんが同じPCのブラウザで開いたほかのWebサイトが、裏でツールに要求を送ってくることがある。

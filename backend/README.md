@@ -24,7 +24,7 @@ Java（Spring Boot）で作るサーバー側のプログラムです。3つの�
 - `memory`: メモリに保存する（`infra/.../infra/memory/`）。止めると消える。テストと、サンプルデータで画面を試すとき用
 
 SQLite のファイルを置くフォルダは、設定 `app.data-dir`（環境変数 `APP_DATA_DIR`）で決めます。指定しないと、Windows では利用者ごとのデータのフォルダ（`%LOCALAPPDATA%\KancolleFleetAnalysis`）、Mac・Linux ではホームフォルダの `KancolleFleetAnalysis` になります。
-表の形は `infra/src/main/resources/db/migration/` の SQL ファイルで決めていて、起動したときに Flyway が、まだ当てていないファイルだけを実行します（くわしくは docs/design.md 2章）。
+表の形は `infra/src/main/resources/db/migration/` の SQL ファイルで決めていて、起動したときに Flyway が、まだ当てていないファイルだけを実行します（くわしくは docs/design.html 2章）。
 SQLite を Java から使う部品（sqlite-jdbc）には Windows・Mac（Intel と Apple シリコン）・Linux 用の部品が入っているので、どのPCでも自分で何かを入れる必要はありません。
 
 ## よく使うコマンド（リポジトリの一番上で実行）

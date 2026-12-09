@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>設計メモ</title>
+    <!-- 書体は Google Fonts から読み込む（アプリの画面と同じ2つ） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Shippori+Mincho+B1:wght@700&display=swap"
+    />
+    <link rel="stylesheet" href="assets/docs.css" />
+  </head>
+  <body>
+    <main>
+      <h1>設計メモ（開発準備）</h1>
+      <p class="doc-meta">仕様: <a href="spec.md">spec.md</a> v1.2 にもとづく。</p>
+
+      <div class="note">
+        <p><strong>v1.2（2026-10-03）で、AWSに置く形から「配信者さんのPCだけで動かす」形に変わった（仕様の付録C）。</strong></p>
+        <p>2章（データモデル）は段階4 その2で SQLite の形に書き直した。業務ロジック（4章）の考え方は変わらない。</p>
+      </div>
+
+      <nav class="toc" aria-label="目次">
+        <ol>
+          <li><a href="#repository">リポジトリ構成（モノレポ）</a></li>
+          <li><a href="#data-model">データモデル（SQLite）</a></li>
+          <li><a href="#api">API（概要）</a></li>
+          <li><a href="#logic">業務ロジックの要点</a></li>
+          <li><a href="#stages">開発の進め方（段階）</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="repository">1. リポジトリ構成（モノレポ）</h2>
+      <pre><code>/
+├─ api/                 OpenAPI定義（openapi.yaml）。ここが唯一の正
+├─ backend/             Java 21 / Spring Boot 4 / Gradle
+│  ├─ app/              起動の入口、API層（生成インターフェースの実装）
+│  ├─ domain/           業務ロジック（重複判定、条件ルール、抽選、ステータス遷移）。外部依存なし
+│  └─ infra/            データの保存（SQLite と、テスト用のメモリ）
+├─ frontend/            React + TypeScript（Vite）。APIクライアントはopenapi.yamlから生成
+├─ gas/                 Googleフォーム連携のApps Script（v1.2 でウェブアプリに変える）
+├─ docs/                仕様書・設計メモ
+└─ .github/workflows/   CI</code></pre>
+      <ul>
+        <li>
+          Gradleはマルチプロジェクト（backend/app, backend/domain, backend/infra）。AWS CDK（infra/）は v1.2
+          で作らないことにした
+        </li>
+        <li>サーバー側の生成: openapi-generator の Spring インターフェース生成（<code>interfaceOnly</code>）</li>
+        <li>画面側の生成: openapi-typescript ＋ openapi-fetch</li>
+        <li>domain は Spring にも AWS にも依存させず、単体テストで中身を固める</li>
+      </ul>
+
+      <h3 id="v12-tools">v1.2 で使うもの（2026-10-03 に公式の資料で確かめた）</h3>
+
+      <p><strong>データベース: SQLite</strong></p>
+      <ul>
+        <li>
+          データベース全体が1つのファイルで、別のPCにコピーしても使える。ファイルの形式は、これからの版でも読めると約束されている（公式:
+          <a href="https://www.sqlite.org/onefile.html">https://www.sqlite.org/onefile.html</a> ）
+        </li>
+        <li>バックアップや、配信者さんのPCを替えるときの引っ越しがしやすい</li>
+        <li>
+          Java からは JDBC ドライバー（Java からデータベースを使うための部品）の sqlite-jdbc（<a
+            href="https://github.com/xerial/sqlite-jdbc"
+            >https://github.com/xerial/sqlite-jdbc</a
+          >
+          ）で使う。SQLite の公式のものではないが、Spring Boot が版を管理している部品の一覧に入っているので、Spring Boot の版に合わせて上げられる
+        </li>
+        <li>
+          表を作る・形を変えるのは Flyway（データベースの形の変更を、番号つきの SQL ファイルで順に当てる道具。配布元:
+          <a href="https://repo1.maven.org/maven2/org/flywaydb/flyway-core/">https://repo1.maven.org/maven2/org/flywaydb/flyway-core/</a>
+          。公式の説明のページは、作業した環境から開けず未確認）。ツールの起動時に、まだ当てていない SQL
+          ファイルだけを実行する。配信者さんが新しい版に上げたときも、データを残したまま表の形が新しくなる
+        </li>
+        <li>
+          H2（Java だけで動くデータベース）も候補だった。ただ、版を上げるとファイルの移し替えが要ることがある（公式:
+          <a href="https://www.h2database.com/html/migration-to-v2.html">https://www.h2database.com/html/migration-to-v2.html</a>
+          ）ので、SQLite にする
+        </li>
+        <li>
+          PostgreSQL（開発者が仕事で使うデータベース）も一度選んだが、2026-10-03 にOTさんが「配信者さん第一」で SQLite
+          に決めた。PostgreSQL をツールに入れると、ダウンロードが大きくなる、大きな版を上げるときにデータの移し替えが要る（公式:
+          <a href="https://www.postgresql.org/docs/current/upgrading.html">https://www.postgresql.org/docs/current/upgrading.html</a>
+          ）、裏で別のプログラムが動き、止まる原因が増える、と配信者さんの負担が増えるため。SQLite は、1人で使うデスクトップアプリのデータの置き場所として使うのが、公式に挙げられている使い方（公式:
+          <a href="https://www.sqlite.org/whentouse.html">https://www.sqlite.org/whentouse.html</a> ）
+        </li>
+        <li>
+          バックアップの写しは
+          <code>VACUUM INTO</code>（データベースの中身を別のファイルに書き出す命令）で作る。使用中のデータベースからでも、ある時点のそろった写しができる（公式:
+          <a href="https://www.sqlite.org/lang_vacuum.html">https://www.sqlite.org/lang_vacuum.html</a>
+          ）。ファイルをそのままコピーすると、書き込み途中の内容が抜けることがあるので使わない
+        </li>
+        <li>バックアップから戻すときは、データベースへの接続をすべて閉じ、ファイルを入れ替えてから開き直す</li>
+        <li>同時変更の検知（版）は、<code>UPDATE ... WHERE version = ?</code>（読み込んだときの版と同じときだけ更新する）で行う</li>
+      </ul>
+
+      <p><strong>配布: jpackage</strong></p>
+      <ul>
+        <li>
+          Windows のインストーラー（exe か msi）を作る。Java の実行環境が中に入るので、配信者さんが Java を入れなくてよい（公式:
+          <a href="https://docs.oracle.com/en/java/javase/21/jpackage/packaging-overview.html"
+            >https://docs.oracle.com/en/java/javase/21/jpackage/packaging-overview.html</a
+          >
+          ）
+        </li>
+        <li>
+          インストーラーは Windows の上で作る必要があり、WiX という道具が要る（同じページ）。GitHub Actions の Windows
+          の環境で作るつもり。WiX が入っているか、どの版の WiX が要るかは未確認
+        </li>
+        <li>データのファイルは、インストール先ではなく利用者ごとのデータのフォルダに置く（入れ直しで消えないように）</li>
+      </ul>
+
+      <p><strong>フォーム連携: Apps Script のウェブアプリ</strong></p>
+      <ul>
+        <li>
+          <code>doPost</code>（POST で呼ばれたときに動く関数）で秘密キーを確かめてから、フォームの回答を JSON で返す（公式:
+          <a href="https://developers.google.com/apps-script/guides/web">https://developers.google.com/apps-script/guides/web</a> ）
+        </li>
+        <li>
+          応答は script.googleusercontent.com へ転送されるので、ツールの HTTP の部品は転送をたどる設定にする（公式:
+          <a href="https://developers.google.com/apps-script/guides/content"
+            >https://developers.google.com/apps-script/guides/content</a
+          >
+          ）
+        </li>
+        <li>細かい決まりは仕様の3章</li>
+      </ul>
+
+      <p id="local-access"><strong>ほかのサイトからの攻撃を防ぐ（ログインがないため）</strong></p>
+      <ul>
+        <li>
+          ツールの中の Web サーバーは
+          127.0.0.1（そのPCの中からだけ届く住所。「ループバック」と呼ぶ）でだけ待ち受ける。ほかのPCからつながらないようにするため
+        </li>
+        <li>
+          <code>Host</code> ヘッダー（どのアドレスあてに送ったか）が <code>127.0.0.1:&lt;ポート&gt;</code> か
+          <code>localhost:&lt;ポート&gt;</code>
+          でない要求は断る。DNSリバインディング（ほかのサイトが、自分の名前でこのPCのツールにつないでデータを読む攻撃）を防ぐため
+        </li>
+        <li>
+          データを変える要求（POST・PUT・PATCH・DELETE）は、<code>Origin</code>
+          ヘッダー（どのサイトの画面から送ったか）がツール自身のときだけ受け付ける。CSRF（ほかのサイトが、裏で削除などの命令を送る攻撃）を防ぐため
+        </li>
+        <li>送る内容は JSON だけを受け付け、ほかのサイトからの呼び出しを許す CORS の設定はしない</li>
+        <li>
+          すべての応答に <code>X-Frame-Options: DENY</code> と
+          <code>Content-Security-Policy: frame-ancestors 'none'</code>
+          を付け、ツールの画面をほかのページの中（iframe）に表示させない。ほかのサイトが画面を透明にして重ね、ボタンを押させる攻撃（クリックジャッキング）を防ぐため（公式:
+          <a href="https://developer.mozilla.org/docs/Web/HTTP/Reference/Headers/X-Frame-Options"
+            >https://developer.mozilla.org/docs/Web/HTTP/Reference/Headers/X-Frame-Options</a
+          >
+          ）
+        </li>
+      </ul>
+
+      <h2 id="data-model">2. データモデル（SQLite）</h2>
+      <p>
+        データは1つのファイル（<code>fleet-analysis.db</code>）に入れる。表の形は
+        <code>backend/infra/src/main/resources/db/migration/</code> の SQL ファイルで決める（いまは
+        <code>V1__create_tables.sql</code>）。表の形を変えるときは、今のファイルは直さずに
+        <code>V2__xxx.sql</code> を足す（配信者さんのPCには、もう V1 で作った表があるため）。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>表</th><th>1行の中身</th><th>主な列</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>applications</code>（応募）</td>
+              <td>応募1件</td>
+              <td>
+                応募ID、フォームの回答ID（UNIQUE。同じ回答を2件登録しない）、XのID（正規化済み。索引あり）、提督名、匿名希望、シミュレータURL、フォームの版、回答（JSON）、受付日時、印（JSON）、ステータス、見送りの理由、配信日、メモ、分析メモ、配信アーカイブURL、並び順キー、抽選で当選したか、更新日時、ステータス変更日時、版
+              </td>
+            </tr>
+            <tr>
+              <td><code>application_history</code>（変更履歴）</td>
+              <td>ステータスの変更やXのIDの修正1回</td>
+              <td>
+                書き込んだ順の番号（自動）、履歴ID、応募ID（索引あり）、日時、種類、変更前、変更後、補足（見送りの理由、どの操作で変わったか）。応募と同じトランザクションで書く
+              </td>
+            </tr>
+            <tr>
+              <td><code>lotteries</code>（抽選記録）</td>
+              <td>抽選1回</td>
+              <td>抽選ID、方式（まとめ/配信中）、実行日時、乱数の種、対象者ごとの当たりやすさと結果（JSON）</td>
+            </tr>
+            <tr>
+              <td><code>settings</code>（設定）</td>
+              <td>設定の種類ごとに1行</td>
+              <td>種類（いまは <code>lottery</code> だけ）、設定内容（JSON）、版</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>
+          SQLite には日時の型がないので、日時は文字で入れる。秒の端数を必ず9桁にそろえ（例:
+          <code>2026-10-01T10:00:00.000000000Z</code>）、文字の順に並べると日時の順になるようにする
+        </li>
+        <li>回答・印・抽選の対象者のように、形が版ごとに変わったり、まとめて読み書きしたりするものは JSON の文字で1つの列に入れる</li>
+        <li>
+          後の段階で、配信の操作履歴（「元に戻す」に使う。段階7）、抽選の取り消し（段階8）、条件ルール・選択肢の設定（段階9）などを、<code>V2__</code>
+          以降の SQL ファイルで足す
+        </li>
+      </ul>
+      <p>
+        応募者ごとの「落選回数」や「最終当選日時」は保存しない。同じ人の応募と抽選の結果を集めて毎回数え直す（1人の応募は多くても数十件なので速さは問題にならない）。保存しておくと、抽選の取り消しやXのIDの修正のたびに直す必要があり、ずれの原因になるため。
+      </p>
+      <p id="sort-key">
+        <strong>並び順キー:</strong>
+        受付時は受付日時から作り、手動で並べ替えたら前後のキーの間の値を入れる（全件の振り直しが不要。動かした1件だけ保存するので、動かしていない応募の版は変わらない）。間に入る数がなくなったときだけ、そのグループを振り直す。ほかのステータスから移ってきたときは最後尾（中断のときは先頭）のキーを入れる。
+      </p>
+      <p id="version">
+        <strong>版（同時変更の検知）:</strong> 応募は版の番号を持ち、保存のたびに1増える。保存は
+        <code>UPDATE ... WHERE id = ? AND version = ?</code>（読み込んだときと版が同じ行だけを書き換える）で行い、書き換えた行が0なら（ほかの画面で先に保存していれば）409にする。画面は読み込んだときの版を送る。使う人は配信者さん1人だが、管理画面を2つのタブで開いたときや、取り込み（段階5）と画面の操作が重なったときに、変更を消さないため。
+      </p>
+      <p id="transaction">
+        <strong>まとめての保存:</strong>
+        1回の操作で変わる応募（本人、印が変わった同じ人の応募、まとめて変えた応募）は1つのトランザクションで保存する（全部か何もしないか）。トランザクションは、始めた時点で書き込みの順番待ちに入る形（<code>BEGIN IMMEDIATE</code>。公式:
+        <a href="https://www.sqlite.org/lang_transaction.html">https://www.sqlite.org/lang_transaction.html</a>
+        ）にしているので、確かめてから書くまでの間にほかの書き込みが割り込まない。まとめてのステータス変更は1回25件まで（以前の保存先
+        DynamoDB の制限から決めた数。SQLite にはこの制限はない）。抽選は1件ずつ保存する（DynamoDB の制限で決めた形。SQLite
+        では1回にまとめられる）。抽選記録を先に保存し、途中でほかの変更とぶつかった応募は読み直してやり直す（段階8の取り消しと合わせて見直す）。
+      </p>
+      <p id="storage">
+        <strong>保存先の切り替え:</strong> 設定 <code>app.storage</code> が <code>sqlite</code>（ふだんの形）なら
+        SQLite、<code>memory</code> ならメモリ（止めると消える。テストと、サンプルデータで画面を試すとき用）。SQLite
+        のファイルは設定 <code>app.data-dir</code> のフォルダに置く。既定は Windows
+        の利用者ごとのデータのフォルダ（<code>%LOCALAPPDATA%\KancolleFleetAnalysis</code>）。置き場所とバックアップは段階6で決め直す。
+      </p>
+      <p id="scale"><strong>規模の想定:</strong> 応募は数百〜数千件。一覧は全件を1回で読んでも問題ない。</p>
+
+      <h2 id="api">3. API（概要）</h2>
+      <p>詳細は <a href="../api/openapi.yaml">openapi.yaml</a>。</p>
+      <p>
+        ログインはないので、どのAPIも「誰が呼んだか」を確かめない。代わりに、すべての要求の Host と Origin
+        を確かめる（<a href="#local-access">1章「ほかのサイトからの攻撃を防ぐ」</a>、<code>backend/app</code> の
+        <code>LocalAccessFilter</code>）。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>メソッド</th><th>パス</th><th>役割</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>GET</td><td><code>/applications</code></td><td>一覧（絞り込み、次に分析する順）</td></tr>
+            <tr><td>GET</td><td><code>/applications/{id}</code></td><td>詳細</td></tr>
+            <tr>
+              <td>PATCH</td>
+              <td><code>/applications/{id}</code></td>
+              <td>ステータス・配信日・メモ・見送りの理由・分析メモ・アーカイブURL・XのIDの変更（版が古ければ409）</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td><code>/applications/bulk-status</code></td>
+              <td>複数の応募のステータスをまとめて変更。1件でも変えられなければ全部を変えない（全部か何もしないか）</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td><code>/applications/{id}/keep</code></td>
+              <td>重複の解消（この応募を残し、同じ人のほかの未完了を見送り）</td>
+            </tr>
+            <tr><td>PUT</td><td><code>/applications/{id}/position</code></td><td>並べ替え</td></tr>
+            <tr>
+              <td>GET</td>
+              <td><code>/applications/{id}/history</code></td>
+              <td>変更履歴（ステータス・XのIDを、いつ・何から何へ）</td>
+            </tr>
+            <tr><td>GET</td><td><code>/applicants/{xId}/applications</code></td><td>同じ応募者の履歴</td></tr>
+            <tr><td>DELETE</td><td><code>/applicants/{xId}</code></td><td>削除依頼への対応</td></tr>
+            <tr><td>GET</td><td><code>/stream/current</code></td><td>配信用画面の表示内容（いま分析中の1人）</td></tr>
+            <tr>
+              <td>POST</td>
+              <td><code>/stream/next</code></td>
+              <td>次の人へ（画面に出ていた分析中の応募IDを送り、違えば409にするのは段階7）</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td><code>/stream/pause</code></td>
+              <td>中断（分析中の人を分析予定の先頭へ）。画面に出ていた応募IDを送り、違えば409（まだない。段階7）</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td><code>/stream/undo</code></td>
+              <td>直前の「次の人へ」「中断」を元に戻す。操作履歴のIDを送り、最新でなければ409（まだない。段階7）</td>
+            </tr>
+            <tr><td>POST</td><td><code>/lotteries</code></td><td>抽選の実行（まとめ／配信中／配信中の締め）</td></tr>
+            <tr><td>GET</td><td><code>/lotteries</code></td><td>抽選記録</td></tr>
+            <tr>
+              <td>POST</td>
+              <td><code>/lotteries/{id}/cancel</code></td>
+              <td>一番新しい抽選の取り消し（まだない。段階8）</td>
+            </tr>
+            <tr><td>GET/PUT</td><td><code>/settings/{kind}</code></td><td>設定の取得・変更</td></tr>
+            <tr>
+              <td>POST</td>
+              <td><code>/imports/csv</code></td>
+              <td>旧スプレッドシートの取り込み（今は501を返す。段階9）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        段階4でなくしたAPI: 応募受付（<code>POST /intake/applications</code>。段階5でツールが取りに行く形に変える）、ログインしている人（<code>GET /me</code>）、仮ログイン（<code>/dev/...</code>）、関係者への配信の操作の許可（<code>/stream/operators</code>）、ユーザー管理（<code>/users</code>）。変更履歴と抽選記録の「実行した人」もなくした（使う人が配信者さん1人なので）。
+      </p>
+      <p>v1.2 で増えるAPI（段階4〜6で、先に openapi.yaml に書く）:</p>
+      <ul>
+        <li>フォームの取り込み: 最後に取り込んだ日時と結果を見る、「今すぐ取り込む」</li>
+        <li>フォームとのつなぎ方の設定: ウェブアプリのURLと秘密キー</li>
+        <li>バックアップ: 写しの一覧、今すぐ写しを作る、写しから戻す（ファイルを選ぶことも）、保存先の設定</li>
+      </ul>
+
+      <h2 id="logic">4. 業務ロジックの要点</h2>
+      <ul>
+        <li>
+          重複・再応募の判定は受付時に行い、印として保存する。同じ人のほかの応募のステータスやXのIDが変わったときにも付け直す（判定ルールを変えたら全件の再判定を実行できる）
+        </li>
+        <li>
+          印は「自分より前に受け付けた同じ人の応募」だけを見て決める。重複 = 自分がまだ終わっていなくて、前にまだ終わっていない応募がある。再応募 =
+          前に終わった応募（分析済み・見送り・落選）がある。取り込みやCSV取り込みで古い回答があとから入っても、受付日時（回答した日時）の順で決まる
+        </li>
+        <li>
+          抽選の重み: <code>weight = 1 + 落選回数 × 補正の強さ</code>（補正オフなら常に1）。重み付き非復元抽出
+        </li>
+        <li>乱数の種は抽選ごとに生成して記録する。同じ種と対象者なら同じ結果が再現できる</li>
+        <li>
+          ステータス遷移は表で定義し、許されない遷移はエラーにする。「落選」へは抽選からだけ変えられる。抽選・「次の人へ」・重複の解消など仕組みが行う変更は、手で変えるときの表とは別の入口（<code>changeStatusBySystem</code>）を通す
+        </li>
+        <li>
+          同時に変更されたときは、応募の版を比べて後から来た変更を409にする（v1.1 は DynamoDB の条件付き書き込み。v1.2 は SQLite の
+          <code>UPDATE ... WHERE version = ?</code>）
+        </li>
+      </ul>
+
+      <h2 id="stages">5. 開発の進め方（段階）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>段階</th><th>内容</th><th>できるようになること</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0. 土台</td>
+              <td>リポジトリ、Gradleマルチプロジェクト、openapi.yaml、コード生成、CI</td>
+              <td>ビルドとテストが自動で回る</td>
+            </tr>
+            <tr>
+              <td>1. 受付と一覧</td>
+              <td>受付API、Apps Script、一覧・詳細API、DynamoDB、ローカル実行（DynamoDB Local）</td>
+              <td>フォームの応募がツールに入って一覧で見える</td>
+            </tr>
+            <tr>
+              <td>2. 進捗管理</td>
+              <td>
+                ステータス変更、並べ替え、重複・再応募の印（付け直しを含む）、重複の解消、検索・まとめて変更、見送りの理由、XのIDの修正、同時変更の検知、履歴比較（前回分析した応募と）、分析メモ・アーカイブURL
+              </td>
+              <td>課題1・2が解決する</td>
+            </tr>
+            <tr>
+              <td>3. 画面とログイン</td>
+              <td>React管理画面のデザインの作り込み、ログイン・権限（v1.2 で外す）</td>
+              <td>済み（PR #6、#7）</td>
+            </tr>
+            <tr>
+              <td>4. PCで動かす土台</td>
+              <td>
+                ログイン・権限・受付API・DynamoDB を外す（PR #9）。SQLite に保存する（その2）。127.0.0.1
+                でだけ待ち受ける。画面をツールの中から配信する（その3）
+              </td>
+              <td>1つのプログラムで、PCの中だけで動く</td>
+            </tr>
+            <tr>
+              <td>5. フォームの取り込み</td>
+              <td>Apps Script のウェブアプリ、取り込み（起動時・数分ごと・今すぐ）、取り込みの画面、秘密キーの設定</td>
+              <td>フォームの回答がツールに入る</td>
+            </tr>
+            <tr>
+              <td>6. バックアップと配布</td>
+              <td>自動のバックアップと戻す画面、Windows のインストーラー（jpackage）、CIでの作成</td>
+              <td>配信者さんのPCに入れて使い始められる</td>
+            </tr>
+            <tr>
+              <td>7. 配信</td>
+              <td>表示専用の配信用画面、配信の操作パネル（次の人へ・中断・元に戻す）、デザインの作り込み、匿名表示</td>
+              <td>配信で使える</td>
+            </tr>
+            <tr>
+              <td>8. 抽選</td>
+              <td>まとめ抽選（確認画面）、配信中の抽選と締め、落選補正、記録、一番新しい抽選の取り消し</td>
+              <td>応募が多くても回せる</td>
+            </tr>
+            <tr>
+              <td>9. 設定と取り込み</td>
+              <td>条件ルール、選択肢、CSV取り込み、削除依頼の画面（確認・控えの削除手順の表示）</td>
+              <td>運用を配信者さんに任せられる</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>各段階で動くものを作る。配信者さんには、段階6でインストーラーができたら、PCに入れて使ってみてもらう。</p>
+      <p>
+        試作版（PR #2）の画面は動きを確かめるための仮のデザインで、見た目は段階3（管理画面）と段階7（配信用画面）で作り込む。デザインの決まりと理由は
+        <a href="ui/design-plan.html">ui/design-plan.html</a>、実装するときのお願いは
+        <a href="ui/handoff.html">ui/handoff.html</a>（どちらも共有フォルダの design/ の内容を HTML にしたもの。色見本・書体見本・目次を足している。各画面のデザイン案はキャンバス
+        <a href="https://claude.ai/artifact/VW24xQAhzirbp57T96TUGM">https://claude.ai/artifact/VW24xQAhzirbp57T96TUGM</a>
+        ）。管理画面（一覧・詳細・抽選・設定の抽選）は段階3で対応済み。
+      </p>
+      <p>
+        ログインは段階3で、手元で試すための仮ログインと権限のしくみまで作ったが、v1.2（配信者さんのPCだけで動かす）でログインがなくなったので、段階4（PR
+        #9）で外した。
+      </p>
+      <p>仕様 v1.1（運用目線の見直し）で、試作版と違うところ（各段階で直す）:</p>
+      <ul>
+        <li>試作版の配信用画面にはボタンがあるが、v1.1では表示専用にして操作パネルを分ける（段階7）</li>
+        <li>試作版は比較の相手が「前回の応募」だが、v1.1では「前回分析した応募」（段階2で対応済み）</li>
+        <li>試作版は重複の印が受付時のまま変わらないが、v1.1では同じ人のほかの応募が変わるたびに付け直す（段階2で対応済み）</li>
+        <li>試作版は手で「落選」にできるが、v1.1では抽選でだけ付く（段階2で対応済み）</li>
+        <li>
+          試作版の「次の人へ」は分析予定・未着手の選び方（印の扱い、抽選オンのとき未着手を選ばない）はv1.1と同じ。同時の操作の検知と「元に戻す」はまだない（段階7）
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

@@ -20,7 +20,7 @@ import {
 
 /**
  * ステータスで絞り込むタブ。件数を大きなカードで見せる代わりにタブに付け、押すとその件数の応募に絞り込める
- * （design-plan.md の4章）。
+ * （design-plan.html の4章）。
  */
 type Tab = 'open' | 'review' | 'done' | 'closed' | 'all'
 
@@ -47,7 +47,7 @@ const MOVABLE = ['scheduled', 'pending']
 
 /**
  * まとめての変更で選べる「変更後」。見送りは理由ごとに分けて、1つ選ぶだけで済むようにする。
- * value は「ステータス:理由」の形。button はボタンの文言（何が起きるかがわかる言葉にする。handoff.md の7）。
+ * value は「ステータス:理由」の形。button はボタンの文言（何が起きるかがわかる言葉にする。handoff.html の7）。
  */
 const BULK_OPTIONS: { value: string; status: string; reason?: SkipReason; label: string; button: string }[] = [
   { value: 'skipped:ineligible', status: 'skipped', reason: 'ineligible', label: '見送り（条件外）', button: 'を見送りにする' },

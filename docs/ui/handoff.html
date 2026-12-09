@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>画面デザインの引き継ぎ</title>
+    <!-- 書体は Google Fonts から読み込む（アプリの画面と同じ2つ） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Shippori+Mincho+B1:wght@700&display=swap"
+    />
+    <link rel="stylesheet" href="../assets/docs.css" />
+  </head>
+  <body>
+    <main>
+      <h1>画面デザインの引き継ぎ（実装する人へ）</h1>
+      <p class="doc-meta">
+        版: v1.1（2026-10-03 操作パネルをPCの別タブ向けに変更）。どうぺんさんの了承済み（「一旦これで進めて」）。
+      </p>
+
+      <h2 id="refs">見るもの</h2>
+      <ul>
+        <li>
+          デザイン案のキャンバス:
+          <a href="https://claude.ai/artifact/VW24xQAhzirbp57T96TUGM">https://claude.ai/artifact/VW24xQAhzirbp57T96TUGM</a>
+        </li>
+        <li>色・文字・構造・動き・言葉の決まりと、その理由: <a href="design-plan.html">design-plan.html</a></li>
+        <li>
+          各画面のHTML（キャンバスと同じもの）: <code>mockups/</code>（リポジトリには入れていません。プロジェクトの共有フォルダの
+          design/mockups/ にあります）
+        </li>
+      </ul>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ファイル</th><th>画面</th><th>実装の段階</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>mockups/Main.dc.html</code></td><td>管理画面：応募一覧</td><td>段階3</td></tr>
+            <tr><td><code>mockups/Detail.dc.html</code></td><td>管理画面：応募詳細</td><td>段階3</td></tr>
+            <tr><td><code>mockups/Lottery.dc.html</code></td><td>管理画面：抽選</td><td>段階3</td></tr>
+            <tr>
+              <td><code>mockups/Settings.dc.html</code></td>
+              <td>管理画面：設定（抽選・配信用URLだけ描いています。配信用URLは仕様 v1.2 でなくした）</td>
+              <td>段階3、9</td>
+            </tr>
+            <tr>
+              <td><code>mockups/Stream.dc.html</code></td>
+              <td>配信用画面（1920×1080、分析中・抽選の結果・待機中）</td>
+              <td>段階7</td>
+            </tr>
+            <tr>
+              <td><code>mockups/Panel.dc.html</code></td>
+              <td>配信の操作パネル（PCのブラウザの別タブで使う）</td>
+              <td>段階7</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <code>.dc.html</code> はデザインツールの形式です。<code>{{...}}</code> や
+        <code>&lt;sc-for&gt;</code>
+        はReactにそのまま持ち込まず、見た目（色・余白・文字の大きさ・並べ方）とデータの見せ方だけを参考にしてください。
+      </p>
+
+      <h2 id="requests">実装するときのお願い</h2>
+      <ol>
+        <li id="request-1">
+          <strong>色はCSS変数（デザイントークン）にまとめる。</strong> 画面ごとに色コードを直接書かないでください。
+          <pre><code>:root {
+  --color-ground: #FAF7F0;   /* 地（紙の色） */
+  --color-surface: #FFFFFF;  /* カード */
+  --color-navy: #14264A;     /* 主な文字・強調 */
+  --color-gold: #C9A24B;     /* 区切りの線だけ */
+  --color-gold-text: #8A6A1E;/* 「前回から変わった」の文字 */
+  --color-text: #1C2330;
+  --color-text-sub: #4A5262;
+  --color-border: #DCE1EA;
+  --color-warn: #A1251B;     /* 重複・条件外・取り消し */
+  --color-info: #1F4E9A;     /* 再応募 */
+  --radius-card: 10px;
+}</code></pre>
+        </li>
+        <li id="request-2">
+          <strong>書体は2つだけ。</strong> 見出しは Shippori Mincho B1、本文は BIZ UDPGothic です（どちらもGoogle
+          Fonts）。XのIDも等幅フォントにしません。
+        </li>
+        <li id="request-3">
+          <strong>共通の部品にする。</strong> ヘッダー（金の下線）、ステータスの表示、印（重複・条件外・再応募）、カード、「前回から変わった」の金の点。
+        </li>
+        <li id="request-4">
+          <strong>応募一覧には通し番号を付けない。</strong>
+          ステータスごとの見出し（分析中・分析予定・未着手）で区切り、次に分析する人に「次に分析」と付けます。件数はステータスのタブに出します（<a
+            href="design-plan.html#structure"
+            >design-plan.html の4章</a
+          >）。
+        </li>
+        <li id="request-5"><strong>配信用画面にボタンや確認を置かない</strong>（仕様7.2）。XのIDと課金額も出しません。</li>
+        <li id="request-6">
+          <strong>動きは3か所だけ。</strong>
+          配信用画面の人が切り替わるとき（全体で1回、600ms）、管理画面の操作バーが出るとき、確認のダイアログが開くとき。すべて
+          <code>prefers-reduced-motion: reduce</code> のときは止めます。
+        </li>
+        <li id="request-7">
+          <strong>ボタンとエラーの文言はデザイン案のとおりにする。</strong>
+          ボタンには「2件を見送りにする」のように何が起きるかを書きます。エラーには原因と次にすることを書きます。
+        </li>
+        <li id="request-8">押せるものは高さ44px以上にします。操作パネルの「次の人へ」は56pxにして、いちばん目立たせます。</li>
+        <li id="request-9">
+          操作パネルはスマホ向けにしません（2026-10-03
+          どうぺんさんの決定）。PCの別タブで使う前提で、ほかの管理画面と同じ幅・同じ部品で作ります。
+        </li>
+      </ol>
+
+      <h2 id="not-yet">まだ描いていないもの</h2>
+      <p>
+        取り込み画面、設定の「条件ルール・選択肢・ステータス・ユーザー」、削除の確認画面、XのIDの修正、重複の解消。これらは同じ決まり（<a
+          href="design-plan.html"
+          >design-plan.html</a
+        >）で作ってください。迷ったらデザインのスレッドに聞いてください。
+      </p>
+    </main>
+  </body>
+</html>

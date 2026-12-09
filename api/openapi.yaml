@@ -6,7 +6,7 @@ info:
     艦隊分析への応募を管理するAPI。仕様は docs/spec.md を参照。
 
     ツールは配信者さんのPCの中だけで動き（仕様 v1.2）、ログインはない。
-    代わりに、ほかのWebサイトからの攻撃を防ぐため、すべてのAPIで次を確かめる（docs/design.md 1章）。
+    代わりに、ほかのWebサイトからの攻撃を防ぐため、すべてのAPIで次を確かめる（docs/design.html 1章）。
     どちらかに当てはまらない要求は 403（code は forbidden_origin）になる。
     - Host ヘッダーが 127.0.0.1:<ポート> か localhost:<ポート> であること
     - データを変える要求（POST・PUT・PATCH・DELETE）では、Origin ヘッダーがツール自身であること（Origin がない要求は通す）
