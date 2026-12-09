@@ -590,7 +590,7 @@ public class ApplicationService {
      *
      * <p>限界: 同じ人の応募は索引（GSI3）から探すので、ほぼ同時（1秒未満）に別のサーバーで保存された応募は見えないことがある。
      * たとえば同じ人の2件の応募がほぼ同時に届くと、どちらにも「重複」がつかないことがまれにある。
-     * その場合も、同じ人の応募のどれかが次に変わったときの付け直しで正しくなる（design.md 2章）。
+     * その場合も、同じ人の応募のどれかが次に変わったときの付け直しで正しくなる（design.html 2章）。
      */
     public static void refreshFlags(ApplicationRepository repository, Set<XId> xIds, Map<String, Application> changed) {
         for (XId xId : xIds) {

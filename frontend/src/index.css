@@ -1,6 +1,6 @@
 /*
  * 画面全体の見た目。
- * デザインの決まり（色・文字・動き）とその理由は、docs/ui/design-plan.md と docs/ui/handoff.md にある。
+ * デザインの決まり（色・文字・動き）とその理由は、docs/ui/design-plan.html と docs/ui/handoff.html にある。
  *
  * 色はここの「デザイントークン」（--color-◯◯ という名前の変数）にまとめ、画面ごとに色コードを直接書かない。
  * 色を変えたくなったら、ここの1か所を変えれば全画面に反映される。
@@ -32,7 +32,7 @@
   --color-shadow: rgba(20, 38, 74, 0.25); /* ダイアログの影 */
   --radius-card: 10px;
   --radius-control: 8px;
-  /* 押せるものの高さ。指でもマウスでも押しやすいよう44px以上にする（handoff.md の8） */
+  /* 押せるものの高さ。指でもマウスでも押しやすいよう44px以上にする（handoff.html の8） */
   --control-height: 44px;
 
   /* 書体は2つだけ。見出しは しっぽり明朝 B1、本文は BIZ UDPゴシック（index.html で Google Fonts から読み込む） */
@@ -542,7 +542,7 @@ table.applications tbody tr.item.drop-after {
 }
 /*
  * 表の中のチェックボックス。チェックボックス自体は20pxと小さいので、まわりの label を44px四方にして、
- * そこを押してもチェックが切り替わるようにする（押せるものは44px以上。handoff.md の8）
+ * そこを押してもチェックが切り替わるようにする（押せるものは44px以上。handoff.html の8）
  */
 .check-cell {
   display: flex;
@@ -707,7 +707,7 @@ table.simple tr.excluded {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  /* 動きは3か所だけ（handoff.md の6）。ここはそのうちの1つ: バーが出るとき */
+  /* 動きは3か所だけ（handoff.html の6）。ここはそのうちの1つ: バーが出るとき */
   animation: bulk-in 180ms ease-out;
 }
 .bulk-bar select {
@@ -1005,7 +1005,7 @@ input.number-input {
 }
 
 /*
- * OSの設定で「視差効果を減らす（動きを減らす）」にしている人には、動きを止める（handoff.md の6）。
+ * OSの設定で「視差効果を減らす（動きを減らす）」にしている人には、動きを止める（handoff.html の6）。
  * 乗り物酔いのように、画面の動きで気分が悪くなる人がいるため。
  */
 @media (prefers-reduced-motion: reduce) {

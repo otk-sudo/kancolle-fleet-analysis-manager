@@ -63,7 +63,7 @@ public class ApplicationsController implements ApplicationsApi, ApplicantsApi {
                 new ApplicationFilter(statuses, purpose, rankingEffort, domainFlag, q), order);
 
         // ページ分け。「何件目から」を cursor として渡すわかりやすい方法をとる。
-        // 応募は数千件までの想定で、一覧は毎回全件を並べ替えてから切り出す（design.md 2章「規模の想定」）
+        // 応募は数千件までの想定で、一覧は毎回全件を並べ替えてから切り出す（design.html 2章「規模の想定」）
         int start = parseCursor(cursor);
         int end = Math.min(start + limit, all.size());
         List<Application> items = start < all.size() ? ApiMapper.toApi(all.subList(start, end)) : List.of();

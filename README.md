@@ -4,7 +4,7 @@
 
 - **初めて読む人へ: [docs/guide/はじめに.md](docs/guide/はじめに.md)**（わからない言葉は [用語集](docs/guide/用語集.md)）
 - 仕様書: [docs/spec.md](docs/spec.md)
-- 設計メモと開発の段階: [docs/design.md](docs/design.md)
+- 設計メモと開発の段階: [docs/design.html](docs/design.html)（HTMLの文書です。クローンしたファイルをブラウザで開いて読みます）
 - 開発ルール: [docs/development.md](docs/development.md)
 - API定義: [api/openapi.yaml](api/openapi.yaml)（バックエンドと画面の型はここから生成する）
 
