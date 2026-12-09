@@ -217,8 +217,7 @@
       </p>
       <p id="version">
         <strong>版（同時変更の検知）:</strong> 応募は版の番号を持ち、保存のたびに1増える。保存は
-        <code>UPDATE ... WHERE id = ? AND version = ?</code>
-        （読み込んだときと版が同じ行だけを書き換える）で行い、書き換えた行が0なら（ほかの画面で先に保存していれば）409にする。画面は読み込んだときの版を送る。使う人は配信者さん1人だが、管理画面を2つのタブで開いたときや、取り込み（段階5）と画面の操作が重なったときに、変更を消さないため。
+        <code>UPDATE ... WHERE id = ? AND version = ?</code>（読み込んだときと版が同じ行だけを書き換える）で行い、書き換えた行が0なら（ほかの画面で先に保存していれば）409にする。画面は読み込んだときの版を送る。使う人は配信者さん1人だが、管理画面を2つのタブで開いたときや、取り込み（段階5）と画面の操作が重なったときに、変更を消さないため。
       </p>
       <p id="transaction">
         <strong>まとめての保存:</strong>
@@ -407,7 +406,7 @@
       <p>
         試作版（PR #2）の画面は動きを確かめるための仮のデザインで、見た目は段階3（管理画面）と段階7（配信用画面）で作り込む。デザインの決まりと理由は
         <a href="ui/design-plan.html">ui/design-plan.html</a>、実装するときのお願いは
-        <a href="ui/handoff.html">ui/handoff.html</a>（どちらも共有フォルダの design/ の写し。各画面のデザイン案はキャンバス
+        <a href="ui/handoff.html">ui/handoff.html</a>（どちらも共有フォルダの design/ の内容を HTML にしたもの。色見本・書体見本・目次を足している。各画面のデザイン案はキャンバス
         <a href="https://claude.ai/artifact/VW24xQAhzirbp57T96TUGM">https://claude.ai/artifact/VW24xQAhzirbp57T96TUGM</a>
         ）。管理画面（一覧・詳細・抽選・設定の抽選）は段階3で対応済み。
       </p>

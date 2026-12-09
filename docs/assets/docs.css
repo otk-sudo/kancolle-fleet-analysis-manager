@@ -6,6 +6,8 @@
 
 /* 色などに名前を付けた変数（デザイントークン）。色を変えるときはここだけを変える */
 :root {
+  /* color-scheme: ブラウザが描く部品（スクロールバーなど）も、明るい表示と暗い表示の両方に合わせてもらう */
+  color-scheme: light dark;
   --color-ground: #faf7f0; /* 地（紙の色） */
   --color-surface: #ffffff; /* カード・表 */
   --color-navy: #14264a; /* 見出し・強調 */
@@ -86,6 +88,8 @@ li {
 
 a {
   color: var(--color-navy);
+  /* URL をそのまま見せるリンクは長いので、狭い画面ではどこででも折り返す（横にはみ出さないように） */
+  overflow-wrap: anywhere;
 }
 
 /* 文書の版や仕様へのリンクなど、題名のすぐ下に置く補足 */
