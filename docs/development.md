@@ -66,7 +66,15 @@
 - レビューの流れ
   1. PRを出し、CIがすべて成功するまで直す
   2. レビューエージェント（Claude）がコードレビューを行い、指摘を直してCIを再度通す
+     - PRを出すと、GitHub Actions の `Claude Code Review`（`.github/workflows/claude-code-review.yml`）が自動で動き、問題のある行にコメントを付ける。下書き（Draft）のPRは対象外で、「Ready for review」にした時点でレビューされる
+     - 指摘を直したあとにもう一度レビューしてほしいときは、PRに `@claude もう一度レビューして` とコメントする（`.github/workflows/claude.yml`）。`@claude この指摘を直して` のように作業を頼むこともできる
+     - レビューの観点は、このファイルと `CLAUDE.md` の内容に沿う。観点を足したいときはここに書く
   3. 開発者（OTさん）が最終確認をしてマージする
+- Claude のレビューを動かすための準備（最初に1回だけ）
+  1. [Claude GitHub App](https://github.com/apps/claude) をこのリポジトリにインストールする
+  2. 手元のターミナルで `claude setup-token` を実行し、表示されたトークンをコピーする（サブスクリプションの使用枠で動くトークン。API キーではないので従量課金にならない）
+  3. GitHub のリポジトリの Settings → Secrets and variables → Actions で、`CLAUDE_CODE_OAUTH_TOKEN` という名前でトークンを登録する
+  - トークンはパスワードと同じ扱い。コミットやチャットに貼らない
 - マージ方法は Squash merge（PRのコミットを1つにまとめて main に入れる）
 - 1つのPRは1つの目的に絞る（段階ごと、機能ごと）
 
